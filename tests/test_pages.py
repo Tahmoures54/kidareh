@@ -182,8 +182,13 @@ def test_seller_dashboard_has_storefront_first_layout_and_product_actions(monkey
         'id="pageListings"',
         'id="sellerStoreMetric"',
         'id="sellerProductMetric"',
+        'id="sellerPriceReview"',
     ):
         assert marker in html, marker
+    seller_js = _read_project_file("static", "js", "seller.js")
+    assert "30 * 24 * 60 * 60 * 1000" in seller_js
+    assert "price_updated_at" in seller_js
+    assert "needsReview > 0" in seller_js
     assert "seller-console" in html
     assert 'id="sellerStoreAvatar"' in html
     assert 'id="sellerWelcomeTitle">فروشگاه من</h1>' in html

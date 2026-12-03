@@ -858,3 +858,26 @@
   .seller-identity-row { align-items:flex-start; gap:.75rem; }
   .seller-store-avatar { flex-basis:58px; width:58px; height:58px; border-radius:17px; }
 }
+
+
+/* Price freshness reminder: keep marketplace information trustworthy. */
+.seller-price-review {
+  margin: 0 0 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid #A7F3D0;
+  border-radius: 12px;
+  background: #ECFDF5;
+  color: #065F46;
+  font-size: 0.86rem;
+  line-height: 1.75;
+}
+.seller-price-review.is-attention {
+  border-color: #FCD34D;
+  background: #FFFBEB;
+  color: #92400E;
+}
+.seller-price-review[hidden] { display: none !important; }
+@media (prefers-color-scheme: dark) {
+  .seller-price-review { background: #052E2B; border-color: #047857; color: #A7F3D0; }
+  .seller-price-review.is-attention { background: #33220A; border-color: #92400E; color: #FDE68A; }
+}

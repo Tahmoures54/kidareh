@@ -49,6 +49,19 @@
     try {
       const data = await api("/api/stores/" + storeId);
       const items = data.items || [];
+      const priceReview = document.querySelector("#sellerPriceReview");
+      if (priceReview) {
+        const staleBefore = Date.now() - 30 * 24 * 60 * 60 * 1000;
+        const needsReview = items.filter((item) => {
+          const updatedAt = Date.parse(item.price_updated_at || "");
+          return !Number.isFinite(updatedAt) || updatedAt < staleBefore;
+        }).length;
+        priceReview.hidden = items.length === 0;
+        priceReview.classList.toggle("is-attention", needsReview > 0);
+        priceReview.textContent = needsReview > 0
+          ? fmt.format(needsReview) + " کالا نیازمند بازبینی قیمت است؛ تاریخ به‌روزرسانی ثبت نشده یا بیش از ۳۰ روز از آن گذشته است. پیش از مراجعه مشتری، قیمت را بررسی و ذخیره کن."
+          : "قیمت همه کالاها در ۳۰ روز اخیر به‌روزرسانی شده است.";
+      }
       target.innerHTML = items.length
         ? items
             .map((item) => {

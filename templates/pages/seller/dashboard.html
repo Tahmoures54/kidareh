@@ -3,7 +3,7 @@
 {% block title %}پنل فروشگاه من | کی‌داره{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/seller-dashboard.css') }}?v=20261115">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/seller-dashboard.css') }}?v=20261203-price-freshness">
 {% endblock %}
 
 {% block content %}
@@ -167,6 +167,7 @@
       </div>
       <span id="pageResultsCount" role="status" aria-live="polite">— کالا</span>
     </div>
+    <p id="sellerPriceReview" class="seller-price-review" role="status" aria-live="polite" hidden></p>
     <div id="pageListings" class="page-card-grid" aria-busy="true">
       <div class="loading-card">در حال دریافت محصولات فروشگاه…</div>
     </div>
