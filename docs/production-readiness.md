@@ -1,62 +1,58 @@
-# Production readiness gate
+# دروازهٔ آمادگی Production
 
-## Deployment prerequisites
+آخرین بازبینی: 2026-12-03  
+این سند وضعیت واقعی استقرار را از مواردی که هنوز نیازمند تأیید عملی‌اند جدا می‌کند.
 
-- Python 3.12 runtime (kept in sync with GitHub Actions).
-- A production `SECRET_KEY` containing at least 32 random bytes. Platform-injected environment variables take precedence over `.env` values.
-- A PostgreSQL `DATABASE_URL` is mandatory on every deployment. SQLite is rejected outside the isolated legacy test harness.
-- On Vercel, use `DATABASE_BACKEND=postgresql` with a persistent PostgreSQL `DATABASE_URL`, and connect Vercel Blob so `BLOB_READ_WRITE_TOKEN` is injected. Vercel's writable `/tmp` is ephemeral and must never be treated as durable application storage. Application startup rejects SQLite; the health endpoint checks the configured PostgreSQL connection.
-- On Vercel, connect Neon and Vercel Blob. Local uploads on other hosts require a durable configured upload path or object storage.
-- Configure SMS and payment credentials only when their respective feature flags are enabled.
-- Configure trusted proxy hops only for the actual reverse-proxy topology. The default is one hop in production.
+## الزامات runtime
 
-## Database backend selection
+- Python 3.12؛ نسخه با CI و runtime پروژه هماهنگ باشد.
+- `SECRET_KEY` تصادفی و حداقل ۳۲ بایت؛ فقط در Secretهای میزبان.
+- `DATABASE_BACKEND=postgresql` و `DATABASE_URL` معتبر PostgreSQL در تمام محیط‌های اجرایی.
+- SQLite فقط برای بخشی از تست‌های قدیمی مجاز است؛ runtime و Production باید آن را رد کنند.
+- در Vercel، ذخیرهٔ تصویر باید از Vercel Blob و `BLOB_READ_WRITE_TOKEN` استفاده کند؛ فایل‌سیستم موقت Vercel محل ذخیرهٔ پایدار نیست.
+- کلیدهای SMS و پرداخت فقط پس از فعال‌سازی و آزمون واقعی قابلیت تنظیم شوند.
+- تعداد proxyهای مورد اعتماد باید دقیقاً با topology میزبان منطبق باشد.
 
-PostgreSQL is mandatory. Set:
-- `DATABASE_BACKEND=postgresql`
-- `DATABASE_URL` to the secret Neon/PostgreSQL connection URL.
+## دیتابیس و migration
 
-The application refuses to start if a deployment selects SQLite or omits `DATABASE_URL`.
+در startup، برنامه قفل advisory PostgreSQL می‌گیرد و Alembic را تا آخرین revision اجرا می‌کند. زنجیرهٔ فعلی تا `0004_double_precision` پیش می‌رود. revision شمارهٔ 0004 ستون‌های زمانی/مختصات را به `DOUBLE PRECISION` ارتقا می‌دهد و downgrade پشتیبانی‌شده ندارد.
 
-For a separate direct/unpooled migration endpoint, optionally set `MIGRATION_DATABASE_URL` to the same database. It must target the same Neon database as `DATABASE_URL`; do not point the two variables at different branches or databases.
+**این migration در PR شمارهٔ ۳۵ ادغام شده و Production روی commit آن deploy شده است.** با این حال، backup/restore rehearsal مستقل در این بازبینی انجام نشده است. ادغام و deploy شدن کد به‌تنهایی مدرک بازیابی‌پذیری دیتابیس نیست.
 
-On PostgreSQL startup, the app:
-1. Acquires a transaction-scoped PostgreSQL advisory lock (compatible with PgBouncer transaction pooling).
-2. Runs Alembic to head.
-3. Applies the PostgreSQL schema bootstrap and all later Alembic revisions, currently through `0004_double_precision`.
-4. Revision `0004` widens sensitive timestamp/coordinate columns from `REAL` to `DOUBLE PRECISION` without discarding precision.
-5. Ensures PostgreSQL performance and Persian full-text GIN indexes, reflects the schema, and checks the core tables.
+برای هر migration بعدی که schema یا داده را تغییر می‌دهد:
+1. مقصد دقیق دیتابیس و تفاوت Preview/Production را تأیید کنید.
+2. backup کامل PostgreSQL خارج از Git بگیرید.
+3. آن را در دیتابیس/branch موقت بازیابی کنید.
+4. جدول‌ها و شمارش رکوردهای مهم را مقایسه کنید.
+5. migration و مسیرهای authenticated را در Preview ایزوله اجرا کنید.
+6. فقط پس از موفقیت و برنامهٔ بازگشت مستند، انتشار Production انجام شود.
 
-The bootstrap can create a fresh schema, while later revisions may alter existing columns. Do not assume Production is empty: an empty listings/stores response does not prove there are no users, messages, notifications, or commerce records. No SQLite data transfer is implemented by this PR. Inspect the actual source of truth and verify a full PostgreSQL backup plus a successful restore rehearsal before applying schema changes to Production. Revision `0004` intentionally has no downgrade; restore a verified backup instead.
+## جداسازی محیط‌ها
 
-## Preflight commands
+در بازبینی 2026-12-03، یک متغیر `DATABASE_URL` برای Preview و Production مشاهده شد و مقصد مستقل Preview اثبات نشده است. تا زمان اصلاح این وضعیت، از Preview برای عملیات نوشتنی یا migration آزمایشی استفاده نکنید. مقدار Secret را در لاگ، PR یا مستندات ثبت نکنید.
 
-```bash
-python scripts/check_production.py
-python main.py
-# After the first successful boot, in the same environment:
-python scripts/check_production.py --runtime
-```
+## آزمون‌های خودکار و استقرار ثبت‌شده
 
-The runtime check is read-only with respect to business data. It verifies PostgreSQL connectivity and required core tables; it does not replace a backup/restore rehearsal or a full schema audit.
+- CI اصلی commit `439aab9b24f682c7974f4622543e5e479e7db748`، اجرای `47166596174`: موفق؛ تست‌های برنامه و PostgreSQL 16 سبز.
+- Workflow جداگانهٔ Liara با اجرای `47166596180` در مرحلهٔ `Run tests` شکست خورد. فایل workflow برای اجرای بعدی با PostgreSQL 16 و متغیرهای تست همسان‌سازی شده؛ نتیجهٔ اجرای مجدد هنوز تأیید نشده است.
+- Vercel Production: deployment `dpl_DNJaxpdbF3ih1C95hxrNU1MaZEdt`، وضعیت `READY`، دامنهٔ `kidareh.vercel.app`، commit بالا.
+- Smoke testهای HTTP برای homepage، health و فهرست‌های عمومی قبلاً موفق بوده‌اند؛ این آزمون‌ها معادل ثبت‌نام واقعی یا تست عملیات authenticated نیستند.
 
-## Current release boundary
+## چک‌لیست پیش از اعلام آمادگی کامل
 
-PostgreSQL is the only supported application backend. CI runs PostgreSQL 16 integration coverage for schema bootstrap, health checks, Persian full-text search, rate-limit concurrency, OTP cooldown concurrency, and advisory-lock coordination. A small legacy SQLite test harness remains temporarily while the broad route tests are ported; it is not available in deployed runtime.
+- [ ] مقصد Preview از Production جدا و مستقل تأیید شود.
+- [ ] backup کامل Production و restore rehearsal در محیط جداگانه موفق شود.
+- [ ] ثبت‌نام/OTP با ارائه‌دهندهٔ واقعی و تأیید شرایط استفاده آزمایش شود.
+- [ ] نشست پس از درخواست‌های بعدی و cold start حفظ شود.
+- [ ] فروشنده بتواند فروشگاه و کالا بسازد، ویرایش کند و حذف کند.
+- [ ] جست‌وجوی کالا/فروشگاه و صفحه‌های جزئیات بررسی شوند.
+- [ ] آپلود و نمایش تصویر در Blob end-to-end آزمایش شود.
+- [ ] پیام‌رسانی، پشتیبانی، گزارش تخلف و محدودیت نرخ با حساب‌های آزمایشی بررسی شوند.
+- [ ] پرداخت فقط در صورت تصمیم به فعال‌سازی، در sandbox و با کنترل callback/idempotency آزمایش شود.
+- [ ] خطای workflow مستقل Liara رفع یا رسماً از مسیر انتشار حذف/غیرفعال شود.
+- [ ] تست بار روی دیتابیس آزمایشی اجرا و محدودیت اتصال Neon مستند شود.
+- [ ] سیاست حریم خصوصی، حذف حساب، نگهداری داده و مدیریت محتوای نامناسب منتشر شود.
 
-Before promoting a new deployment:
-- Verify the exact Neon project/branch/database and identify whether it already contains business data.
-- Create a full PostgreSQL backup and prove it can be restored into a disposable database/Neon branch; compare important table row counts.
-- Run `python scripts/check_production.py` with the exact Vercel Production environment variables before promotion; it rejects ephemeral SQLite and missing Blob configuration.
-- Run full startup and authenticated end-to-end flows on a Preview using PostgreSQL.
-- Verify registration, OTP verification, session persistence, seller dashboard access, listing create/edit/search, image upload, communications schema bootstrap, and rate limiting across cold starts/instances.
-- Verify Neon connection limits, SSL, pooler/direct URLs, and a documented recovery plan. Do not run destructive restore commands against Production.
-- Keep a verified PostgreSQL backup and the prior deployment available until the rollback window closes.
+## نتیجهٔ فعلی
 
-## Test-suite policy
-
-All acceptance tests are enabled in `pytest.ini`. A legacy OTP test was updated to match the server's explicit consent requirement: an OTP request must include `terms_accepted=true`. The CI workflow installs `requirements-dev.txt`, while the deployed application installs only `requirements.txt`; pytest is not a production dependency.
-
-## Verification available in this build environment
-
-GitHub Actions is the source of truth for automated verification. It runs the application suite (some legacy route tests still use a temporary SQLite fixture) and a separate PostgreSQL 16 integration suite. As of 2026-12-03, Vercel Preview and the current Production deployment have passed read-only smoke checks for `/api/health`, `/api/listings`, `/api/stores`, and homepage HTTP 200 responses. These checks do not replace authenticated registration/OTP, image-upload, or backup/restore rehearsals.
+**وضعیت: کد PostgreSQL ادغام و روی Vercel deploy شده؛ Production از نظر smoke test پایه پاسخ‌گو است؛ اما انتشار تجاریِ کامل هنوز تأیید نشده است.** مهم‌ترین موانع باز: جداسازی Preview، backup/restore، مسیرهای authenticated و آزمون واقعی providerها هستند.

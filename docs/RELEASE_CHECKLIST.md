@@ -1,73 +1,69 @@
-# Kidareh release checklist
+# Kidareh — چک‌لیست انتشار و پذیرش
 
-This checklist separates checks that can be completed in the repository from
-checks that require the real hosting account, mounted disk, and provider keys.
-Do not mark the release Production-certified until every required item below
-has evidence.
+آخرین بازبینی: 2026-12-03
 
-## Repository and CI
+این چک‌لیست بین موفقیت کد/CI، آمادگی استقرار و پذیرش واقعی کسب‌وکار تفاوت می‌گذارد. موردی که مدرک اجرای واقعی ندارد نباید تیک بخورد.
 
-- [x] Runtime and development dependencies are separated (`requirements.txt`, `requirements-dev.txt`).
-- [x] Production tests are not silently deselected in `pytest.ini`.
-- [x] OTP acceptance test enforces explicit terms acceptance.
-- [x] Python compilation and JavaScript syntax checks pass in the build environment.
-- [x] SQLite backup, restore, preflight, and Alembic baseline tests pass in the build environment.
-- [ ] Install dependencies from `requirements-dev.txt` in a clean Python 3.12 environment.
-- [ ] Run the entire `pytest -q` suite; resolve every failure (not just collection errors).
-- [ ] Confirm GitHub Actions checks are green on the exact release commit.
+## مخزن و CI
 
-## Liara configuration
+- [x] Runtime روی Python 3.12 تنظیم شده است.
+- [x] وابستگی‌های توسعه از Runtime جدا شده‌اند.
+- [x] SQLite در runtime غیرفعال و PostgreSQL backend اجباری شده است.
+- [x] Alembic برای bootstrap و revisionهای schema فعال است.
+- [x] CI اصلی شامل تست برنامه و PostgreSQL 16 روی commit ادغام‌شده موفق شده است (run: `47166596174`).
+- [ ] اجرای مجدد workflow Liara پس از افزودن PostgreSQL service و env تست سبز شود (run قبلی `47166596180` شکست خورده بود).
+- [ ] تست‌های legacy از SQLite به PostgreSQL منتقل شوند و fixtureهای SQLite حذف شوند.
 
-- [ ] Set a strong random `SECRET_KEY` (at least 32 random bytes) in Liara environment variables.
-- [ ] Attach a persistent disk mounted at `/app/data`.
-- [ ] Set `KIDAREH_DATA_DIR=/app/data`.
-- [ ] Set `FLASK_ENV=production` and `PROXY_FIX_HOPS=1` when exactly one trusted reverse proxy is in front of Gunicorn.
-- [ ] Configure `KAVENEGAR_API_KEY`, `KAVENEGAR_VERIFY_TEMPLATE`, and `ADMIN_PHONE` only after validating provider credentials.
-- [ ] Configure `ZIBAL_MERCHANT` only after testing request, callback, amount, order ID, and idempotent verification in the merchant sandbox.
-- [ ] Confirm the Liara start command uses the repository `Procfile` and Gunicorn configuration.
-- [ ] Confirm the platform's listening port matches `PORT` (Gunicorn defaults to 3000 in this configuration).
+## استقرار
 
-## Post-deploy smoke tests
+- [x] PR شمارهٔ ۳۵ ادغام شده؛ commit: `439aab9b24f682c7974f4622543e5e479e7db748`.
+- [x] Vercel Production deployment برای commit بالا با وضعیت `READY` ثبت شده است.
+- [x] Smoke test پایهٔ صفحهٔ اصلی، health و APIهای عمومی قبلاً موفق بوده است.
+- [ ] مقصد مستقل Preview از Production تأیید و در تنظیمات Vercel اعمال شود.
+- [ ] smoke test جدید پس از آخرین deploy ثبت شود.
+- [ ] Liara فقط پس از رفع شکست workflow و آزمون محیط واقعی، مقصد انتشار تأییدشده محسوب شود.
 
-- [ ] `GET /api/health` returns HTTP 200 and reports database and upload storage as healthy.
-- [ ] `python scripts/check_production.py --runtime` passes on the mounted disk.
-- [ ] Register a test buyer and seller using the real SMS provider; verify OTP expiry, retry limits, and terms acceptance.
-- [ ] Create, edit, view, and delete a test listing; upload and serve a real image.
-- [ ] Verify store creation, city selection, search, pagination, favorites, following, messaging, support, and moderation.
-- [ ] Verify payment callback with a real provider test transaction; confirm a repeated callback never grants a second entitlement.
-- [ ] Create a backup, restore it to a separate test path, and verify `PRAGMA integrity_check`.
-- [ ] Confirm no secrets, test records, or local SQLite database are committed to the release archive.
+## دیتابیس و بازیابی
 
-## Known release boundaries
+- [x] PostgreSQL تنها backend مجاز runtime است.
+- [x] Alembic revision `0004_double_precision` در main وجود دارد.
+- [ ] backup کامل از دیتابیس Production گرفته شود.
+- [ ] restore rehearsal در دیتابیس/branch جداگانه موفق شود.
+- [ ] نسخهٔ Alembic و شمارش رکورد جدول‌های اصلی در مبدأ و بازیابی مقایسه شود.
+- [ ] برنامهٔ rollback و نگهداری backup مستند شود.
 
-- The current supported production database is SQLite on one app instance with a persistent local disk. Do not run multiple independent replicas against a network-shared SQLite file.
-- SQLAlchemy 2.x Engine/Connection is active, but most legacy route statements still use the SQL compatibility adapter; full ORM/service extraction is not complete.
-- Alembic currently has a non-destructive baseline. The application's idempotent schema bootstrap remains authoritative for existing feature tables.
-- PostgreSQL, object storage, and horizontal multi-replica operation are not certified. A Redis cache backend is implemented, but production Redis connectivity and multi-worker behavior still require host-level verification.
-- Actual Liara deployment, provider credentials, and end-to-end production transactions require access to the user's hosting account and cannot be certified from this source archive alone.
+## پذیرش end-to-end
 
+- [ ] ثبت‌نام خریدار و فروشنده با SMS واقعی و تأیید OTP.
+- [ ] حفظ نشست پس از refresh، درخواست‌های بعدی و cold start.
+- [ ] ساخت، ویرایش، نمایش و حذف فروشگاه.
+- [ ] ساخت، ویرایش، نمایش، جست‌وجو و حذف کالا.
+- [ ] ذخیرهٔ کالا، دنبال‌کردن فروشگاه و پیام‌رسانی خریدار/فروشنده.
+- [ ] آپلود و نمایش تصویر با Vercel Blob.
+- [ ] پشتیبانی، گزارش تخلف و کنترل‌های مدیر.
+- [ ] پرداخت فقط در صورت فعال‌سازی تجاری؛ آزمون sandbox، callback و idempotency.
 
-## 1.0.2 release-candidate notes (2026-11-14)
+## تجربهٔ محصول و عملیات بازار
 
-- Seller dashboard language is product-first: sellers manage کالاهای فروشگاه, not classified ads.
-- Seller dashboard layout, responsive cards, store status, product count, and next-step indicators were refined.
-- SQLAlchemy legacy adapter now normalizes flat list parameters to a single positional parameter tuple, fixing the `/api/listings` runtime error while preserving `executemany`.
-- Verify `/api/listings` and seller product management on the target Windows environment before production deployment.
+- [x] حالت بازار خالی پیام روشن دارد و CTA ثبت فروشگاه را فقط در حالت واقعاً خالی نشان می‌دهد.
+- [x] حالت جست‌وجوی بدون نتیجه از حالت بازار خالی تفکیک شده است.
+- [x] فروشنده برای قیمت‌های قدیمی‌تر از ۳۰ روز هشدار بازبینی می‌بیند؛ قیمت خودکار تغییر نمی‌کند.
+- [ ] متن و راهنمای به‌روزرسانی موجودی و قیمت با فروشندگان آزمایشی اعتبارسنجی شود.
+- [ ] مسیرهای موبایل برای ثبت فروشگاه و مدیریت کالا با کاربر واقعی usability test شوند.
+- [ ] صفحات شهر/دسته و SEO محلی با محتوای واقعی و بدون دادهٔ نمونه ارزیابی شوند.
 
+## امنیت، حریم خصوصی و مقیاس
 
-## 1.0.3 – Redis cache infrastructure
+- [ ] سیاست حریم خصوصی، حذف حساب، نگهداری داده و رسیدگی به محتوای غیرمجاز نهایی شود.
+- [ ] ممیزی امنیتی مستقل و تست مجوزهای seller/customer/admin انجام شود.
+- [ ] اتصال Redis مشترک و رفتار چند worker فقط در صورت نیاز و پس از تست تأیید شود.
+- [ ] تست بار با دادهٔ مصنوعی روی دیتابیس آزمایشی انجام شود؛ هرگز روی Production تست نوشتنی/مخرب اجرا نشود.
+- [ ] حدود اتصال PostgreSQL، هزینهٔ میزبانی و پایش خطا مستند شود.
 
-- [x] Add a bounded, thread-safe local TTL cache for development and graceful fallback.
-- [x] Add Redis backend with connection timeouts and fail-open behavior.
-- [x] Wire cache through the Flask application factory and expose status in `/api/health`.
-- [x] Move sitemap caching from per-module dictionary to the shared cache interface.
-- [x] Document `REDIS_URL` and cache environment variables.
-- [ ] Configure a managed Redis instance in the production host and verify `/api/health` reports `backend=redis`, `status=ok`.
-- [ ] Run multi-worker integration and load tests against the production Redis instance.
+## مرز وعدهٔ محصول
 
+Kidareh برای کشف کالا و فروشگاه فیزیکی، مقایسهٔ اطلاعات، ارتباط و هماهنگی خرید حضوری است. تا وقتی پیاده‌سازی و عملیات آن جداگانه ساخته و تأیید نشده، ادعای پرداخت اینترنتی سفارش، سبد خرید آنلاین یا ارسال آنلاین مجاز نیست.
 
-### 1.0.3 compatibility hotfix
+## حکم فعلی
 
-- [x] If `REDIS_URL` is configured but the optional `redis` Python package is missing, application startup now logs a warning and falls back to the bounded local cache instead of crashing.
-- [x] The configured local fallback capacity is respected.
-- [ ] Install `redis` from `requirements.txt` and verify a real Redis connection before expecting shared cache across workers.
+**کد PostgreSQL و استقرار پایه تأیید شده‌اند؛ پذیرش تجاری کامل هنوز باز است.** اولویت بعدی: جداسازی Preview، backup/restore rehearsal، رفع workflow شکست‌خورده و آزمون authenticated end-to-end.
