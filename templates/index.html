@@ -3,7 +3,7 @@
 {% block title %}ببین کی داره؟ حضوری بگیر!{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}?v=20261114-carousel-center-fix-1">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}?v=20261203-home-empty-market">
 {% endblock %}
 
 {% block header_brand_extra %}
@@ -67,18 +67,6 @@
         <p>شهر خودت را انتخاب کن و فروشگاه‌های محلی را ببین؛ راه ارتباط با فروشنده و مراجعه حضوری را راحت‌تر پیدا کن.</p>
         <a class="home-promo-link" href="/stores">دیدن فروشگاه‌های شهر <span aria-hidden="true">←</span></a>
       </article>
-      <article class="home-promo-slide" data-promo-slide aria-hidden="true">
-        <span class="home-promo-kicker">🏪 برای فروشگاه‌دارها</span>
-        <h2>فروشگاهت رو آنلاین معرفی کن؛<br><span>ساده، سریع و محلی</span></h2>
-        <p>کالاها و خدماتت را ثبت کن تا مشتری‌های شهر راحت‌تر پیدایت کنند. فروشگاهت همیشه در دسترس خریداران باشد.</p>
-        <a class="home-promo-link" href="/seller">آنلاین‌کردن فروشگاه <span aria-hidden="true">←</span></a>
-      </article>
-      <article class="home-promo-slide" data-promo-slide aria-hidden="true">
-        <span class="home-promo-kicker">🤝 رونق بازار شهر</span>
-        <h2>خرید نزدیک،<br><span>حمایت از کسب‌وکارهای شهر</span></h2>
-        <p>با شناخت فروشگاه‌های محلی، خریدار و فروشنده را به هم نزدیک‌تر کنیم؛ هر فروشگاه محلی، فرصتی تازه برای رونق بازار شهر است.</p>
-        <a class="home-promo-link" href="/stores">کشف بازار شهر <span aria-hidden="true">←</span></a>
-      </article>
     </div>
     <div class="home-promo-caption">کی‌داره؛ ببین کی داره؟ حضوری بگیر!</div>
     <div class="home-promo-controls" aria-label="کنترل اسلایدها">
@@ -87,8 +75,6 @@
         <button class="home-promo-dot" type="button" aria-label="پیام معرفی کی‌داره" aria-current="true" data-promo-dot="0"></button>
         <button class="home-promo-dot" type="button" aria-label="پیام خریداران" aria-current="false" data-promo-dot="1"></button>
         <button class="home-promo-dot" type="button" aria-label="پیام بازار محلی" aria-current="false" data-promo-dot="2"></button>
-        <button class="home-promo-dot" type="button" aria-label="پیام فروشگاه‌داران" aria-current="false" data-promo-dot="3"></button>
-        <button class="home-promo-dot" type="button" aria-label="پیام رونق بازار" aria-current="false" data-promo-dot="4"></button>
       </div>
       <button class="home-promo-arrow" type="button" data-promo-next aria-label="پیام بعدی">›</button>
       <button class="home-promo-pause" type="button" data-promo-pause aria-pressed="false">توقف حرکت</button>
@@ -176,11 +162,14 @@
     </div>
   </div>
 
-  <div class="empty-state" id="emptyState" hidden>
-    <span aria-hidden="true">⌕</span>
-    <h3>چیزی پیدا نشد</h3>
-    <p>عبارت جست‌وجو یا فیلترها را تغییر بده و دوباره امتحان کن.</p>
-    <button class="button button-primary" id="clearFilters" type="button">نمایش همه کالاها</button>
+  <div class="empty-state home-empty-market" id="emptyState" hidden>
+    <span class="home-empty-market-icon" aria-hidden="true">🏪</span>
+    <h3 id="emptyStateTitle">بازار این شهر در حال شکل‌گیری است</h3>
+    <p id="emptyStateDescription">هنوز کالایی از فروشگاه‌های این شهر ثبت نشده است. فروشگاه‌دارها می‌توانند اولین کالاها و خدمات بازار را معرفی کنند.</p>
+    <div class="home-empty-market-actions">
+      <a class="button button-primary" id="emptyStateSellerCta" href="/seller" hidden>ثبت فروشگاه و معرفی کالا</a>
+      <button class="button button-outline" id="clearFilters" type="button" hidden>پاک‌کردن جست‌وجو و فیلترها</button>
+    </div>
   </div>
 </section>
 
@@ -189,6 +178,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/app.js') }}?v=20261114-storefront" defer></script>
-<script src="{{ url_for('static', filename='js/home.js') }}?v=20261114-carousel-center-fix-1" defer></script>
+<script src="{{ url_for('static', filename='js/app.js') }}?v=20261203-home-empty-market" defer></script>
+<script src="{{ url_for('static', filename='js/home.js') }}?v=20261203-home-empty-market" defer></script>
 {% endblock %}

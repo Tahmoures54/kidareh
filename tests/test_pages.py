@@ -340,17 +340,17 @@ def test_homepage_uses_seller_focused_hero_and_image_promo_carousel(monkeypatch,
     assert 'data-promo-slide' in html
     assert 'data-promo-pause' in html
     assert 'data-promo-prev' in html and 'data-promo-next' in html
-    assert html.count("data-promo-slide") == 5
+    assert html.count("data-promo-slide") == 3
 
     template = _read_project_file("templates", "index.html")
     script = _read_project_file("static", "js", "home.js")
     assert 'id="homeRotatingMessage"' not in template
     assert 'id="homeMessageAction"' not in template
     assert "window.setInterval(" in script
-    assert "const CYCLE_MS = 3200" in script
+    assert "const CYCLE_MS = 5200" in script
     assert "mouseenter" not in script and "mouseleave" not in script
-    assert "return !manuallyPaused && onScreen && !document.hidden" in script
-    assert "v=20261114-carousel-center-fix-1" in html
+    assert "return !reduceMotion.matches && !manuallyPaused && onScreen && !document.hidden" in script
+    assert "v=20261203-home-empty-market" in html
     assert 'prefers-reduced-motion: reduce' in script
     assert 'dot.addEventListener("click"' in script
 

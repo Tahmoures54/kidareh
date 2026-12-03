@@ -791,3 +791,52 @@
   .storefront-live-dot,
   .storefront-live-dot::after { animation: none; }
 }
+
+
+/* Clear, useful empty-market onboarding instead of a generic no-results message. */
+.home-empty-market {
+  max-width: 720px;
+  margin: 1.25rem auto 2rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px dashed #9CCBD5;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #F0FDFF, #FFFFFF);
+  text-align: center;
+}
+.home-empty-market-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 0.8rem;
+  border-radius: 16px;
+  background: #DFF7FB;
+  font-size: 1.7rem;
+}
+.home-empty-market h3 {
+  margin: 0 0 0.45rem;
+  color: var(--color-ink, #0F172A);
+  font-size: 1.12rem;
+  font-weight: 850;
+}
+.home-empty-market p {
+  max-width: 540px;
+  margin: 0 auto;
+  color: var(--color-muted, #64748B);
+  font-size: 0.9rem;
+  line-height: 1.85;
+}
+.home-empty-market-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+@media (prefers-color-scheme: dark) {
+  .home-empty-market {
+    border-color: #155E75;
+    background: linear-gradient(145deg, #102B3A, #111B2A);
+  }
+  .home-empty-market-icon { background: #083344; }
+}

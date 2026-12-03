@@ -133,12 +133,31 @@
     }
   }
 
-  function renderListings(items, append) {
+  function renderListings(items, append, emptyContext = {}) {
     if (!grid) return;
     if (!append) {
       if (!items.length) {
         grid.innerHTML = "";
         if (empty) empty.hidden = false;
+        const hasActiveFilters = Boolean(
+          String(emptyContext.query || "").trim() ||
+          (emptyContext.category && emptyContext.category !== "all")
+        );
+        const emptyTitle = document.querySelector("#emptyStateTitle");
+        const emptyDescription = document.querySelector("#emptyStateDescription");
+        const sellerCta = document.querySelector("#emptyStateSellerCta");
+        if (emptyTitle) {
+          emptyTitle.textContent = hasActiveFilters
+            ? "با این جست‌وجو نتیجه‌ای پیدا نشد"
+            : "بازار این شهر در حال شکل‌گیری است";
+        }
+        if (emptyDescription) {
+          emptyDescription.textContent = hasActiveFilters
+            ? "عبارت جست‌وجو یا دسته‌بندی را تغییر بده و دوباره امتحان کن."
+            : "هنوز کالایی از فروشگاه‌های این شهر ثبت نشده است. فروشگاه‌دارها می‌توانند اولین کالاها و خدمات بازار را معرفی کنند.";
+        }
+        if (sellerCta) sellerCta.hidden = hasActiveFilters;
+        if (clearFilters) clearFilters.hidden = !hasActiveFilters;
         if (count) count.textContent = "۰ نتیجه";
         return;
       }
@@ -213,7 +232,7 @@
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "ارتباط برقرار نشد، دوباره امتحان می‌کنیم؟");
       const items = data.items || [];
-      renderListings(items, Boolean(opts.append));
+      renderListings(items, Boolean(opts.append), { query: q, category: currentFilter });
       if (count && data.count != null) count.textContent = numberFormat.format(data.count) + " نتیجه";
       else if (count && !opts.append) count.textContent = numberFormat.format(items.length) + " نتیجه";
       const moreBtn = ensureLoadMoreButton();
