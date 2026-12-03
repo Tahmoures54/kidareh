@@ -199,6 +199,24 @@ def test_home_has_single_primary_cta_above_the_fold():
     assert 'class="home-intro-art"' not in hero
 
 
+def test_home_empty_market_guides_first_local_seller_and_filtered_search():
+    template = read("templates/index.html")
+    app_js = read("static/js/app.js")
+    home_js = read("static/js/home.js")
+
+    assert 'id="emptyStateSellerCta" href="/seller"' in template
+    assert 'id="emptyStateTitle"' in template
+    assert 'id="emptyStateDescription"' in template
+    assert 'id="clearFilters"' in template
+    assert 'hasActiveFilters' in app_js
+    assert 'sellerCta.hidden = hasActiveFilters' in app_js
+    assert 'clearFilters.hidden = !hasActiveFilters' in app_js
+    assert template.count('data-promo-slide') == 3
+    assert template.count('data-promo-dot=') == 3
+    assert "const CYCLE_MS = 5200;" in home_js
+    assert "!reduceMotion.matches" in home_js
+
+
 # ---------- PWA manifest / icons / shortcuts ----------
 def test_manifest_meets_installability_requirements(client):
     manifest = json.loads(
