@@ -424,6 +424,7 @@ def test_full_flask_app_boots_and_health_checks_on_postgres(tmp_path, monkeypatc
     assert store_response.status_code == 201, store_response.get_json()
     store = store_response.get_json()["item"]
     assert store["name"] == "فروشگاه آزمایشی PostgreSQL"
+    assert store["in_person"] == 1
 
     listing_response = client.post(
         "/api/listings",
