@@ -385,7 +385,7 @@ Kidareh از PostgreSQL به‌عنوان دیتابیس اصلی استفاده
 - [ ] جداسازی و تأیید دیتابیس Preview از Production
 - [ ] backup کامل PostgreSQL و بازیابی موفق در محیط مستقل
 - [ ] آزمون OTP واقعی، نشست، ساخت فروشگاه و کالا، پیام و آپلود تصویر
-- [ ] تأیید اجرای سبز workflow Liara پس از افزودن PostgreSQL service و متغیرهای تست
+- [x] تست‌های workflow Liara با PostgreSQL 16 در اجرای `47182030639` سبز شدند؛ deploy واقعی Liara تا زمان تنظیم `LIARA_APP_NAME` اجرا نمی‌شود.
 - [ ] تکمیل انتقال تست‌های legacy از SQLite به PostgreSQL
 - [ ] آزمون بار روی دیتابیس آزمایشی و تکمیل سیاست حریم خصوصی
 
