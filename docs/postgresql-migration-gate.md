@@ -1,62 +1,39 @@
-# PostgreSQL migration — release gate
+# دروازهٔ ایمنی مهاجرت PostgreSQL و انتشار Production
 
-## Implemented
+این راهنما برای تثبیت runtime مبتنی بر PostgreSQL است؛ **به معنی خالی بودن دیتابیس Production یا مجاز بودن حذف/بازسازی داده‌ها نیست.**
 
-The repository contains an opt-in PostgreSQL runtime path, a SQLAlchemy-backed
-legacy SQL compatibility adapter, PostgreSQL-native Alembic schema revisions,
-PostgreSQL full-text search/index support, shared-database OTP/rate-limit
-coordination, and CI integration coverage against PostgreSQL 16.
+صفر بودن تعداد کالاها و فروشگاه‌ها در API، خالی بودن کل پایگاه داده را ثابت نمی‌کند. ممکن است کاربران، نشست‌ها، OTPها، گفت‌وگوها، تیکت‌ها، اعلان‌ها یا سفارش‌های تجاری وجود داشته باشند.
 
-SQLite remains the default runtime backend. A `DATABASE_URL` by itself does
-not switch the application to PostgreSQL. PostgreSQL is selected only when
-`DATABASE_BACKEND=postgresql` and a valid secret `DATABASE_URL` are both
-configured.
+## پیش‌شرط‌های اجباری قبل از انتشار
 
-## Verified in CI
+1. مشخص کنید منبع دادهٔ واقعی کدام دیتابیس است و متغیرهای Preview و Production به کدام مقصد اشاره می‌کنند. مقدار Secret را در Issue، Commit یا پیام عمومی قرار ندهید.
+2. پیش از هر تغییر schema در Production، از PostgreSQL یک پشتیبان کامل با قالب custom بگیرید:
+   ```bash
+   pg_dump --format=custom --no-owner --no-acl "$DATABASE_URL" > kidareh-pre-release.dump
+   pg_restore --list kidareh-pre-release.dump
+   ```
+   فایل پشتیبان باید خارج از مخزن و در محل امن نگهداری شود.
+3. پشتیبان را در یک دیتابیس یا Neon branch موقت بازیابی کنید. بازیابی آزمایشی باید موفق باشد؛ فقط داشتن فایل dump کافی نیست.
+4. تعداد رکوردهای جداول مهم را در مبدأ و نسخهٔ بازیابی‌شده مقایسه کنید: کاربران، فروشگاه‌ها، کالاها، ذخیره‌ها، دنبال‌کردن‌ها، گفت‌وگوها، پیام‌ها، تیکت‌ها، اعلان‌ها و تراکنش‌های تجاری.
+5. Preview را روی دیتابیس آزمایشی اجرا کنید. Migrationهای Alembic در startup اجرا می‌شوند؛ پس از آن نسخهٔ ثبت‌شده در `alembic_version` و نوع ستون‌های حساس زمانی باید بررسی شود.
+6. در Preview مسیرهای OTP، نشست، ایجاد فروشگاه، ثبت کالا، جست‌وجو، گفت‌وگو و ذخیرهٔ تصویر را آزمایش کنید.
+7. فقط پس از موفقیت بازیابی آزمایشی، مقایسهٔ رکوردها و آزمون‌های Preview، تغییر Production را برنامه‌ریزی کنید.
 
-The GitHub Actions workflow runs the complete SQLite/application suite and a
-separate PostgreSQL service suite. The PostgreSQL suite covers schema
-bootstrap, Flask startup, health checks, Persian search, rate-limit and OTP
-concurrency, and advisory-lock coordination.
+## تنظیمات لازم
 
-The current registration change also passed the latest PR workflow on the
-merged head. CI success is not evidence that the live Neon project, deployed
-Preview, SMS provider, or image storage has been exercised end to end.
+برای هر محیط به‌صورت مستقل بررسی شود:
 
-## Required before enabling PostgreSQL on a hosted environment
+- `DATABASE_BACKEND=postgresql`
+- `DATABASE_URL` با اتصال PostgreSQL و SSL؛ برای runtime از اتصال pooled استفاده شود.
+- `SECRET_KEY` با حداقل ۳۲ بایت تصادفی.
+- `BLOB_READ_WRITE_TOKEN` برای ذخیرهٔ پایدار تصویر در Vercel.
 
-1. Inspect the exact Neon project, branch, database, role, and existing schema
-   read-only. Never infer that a database is empty because the app has few
-   users.
-2. Confirm the target schema is compatible with the additive PostgreSQL
-   bootstrap. Existing tables and incompatible columns require explicit
-   inspection and reconciliation; do not assume the migration will rewrite
-   them.
-3. Use a disposable Neon branch for rehearsal. Verify SSL, pooler versus direct
-   endpoint, connection limits, role privileges, backups, and recovery.
-4. Configure PostgreSQL only on a Preview environment first. Keep SQLite as
-   the Production backend during this rehearsal.
-5. Complete authenticated end-to-end checks on Preview: request and verify a
-   real SMS OTP, complete buyer and seller registration, preserve sessions
-   across requests/cold starts, create a seller store, access the dashboard,
-   create/edit/search listings, upload and retrieve images, and exercise
-   rate limits across instances.
-6. Confirm application runtime and Alembic migration URLs point to the same
-   Neon database. Use a separate direct/unpooled migration URL only when it
-   targets that same database.
-7. Document a rollback plan and preserve the existing SQLite database and
-   uploaded-image inventory until the rollback window has closed.
+هیچ‌یک از این مقادیر نباید در خروجی CI یا گزارش عمومی چاپ شود.
 
-## Safety rules
+## Migration و بازگشت
 
-- Never print, commit, or paste database URLs, passwords, or provider tokens.
-- Never drop or recreate a live Neon database as a shortcut.
-- Do not enable PostgreSQL on Production until every gate above is reviewed.
-- Do not assume an Alembic downgrade is a safe rollback; inspect the exact
-  revision behavior and take a verified backup before any schema change.
-- Do not allow ORM and legacy SQL traffic to silently use different databases.
-
-## Useful references
-
-See [production-readiness.md](production-readiness.md) for deployment
-prerequisites, backend selection, and CI verification details.
+- Migration شمارهٔ `0004_double_precision` ستون‌های زمانی/مختصات را از `REAL` به `DOUBLE PRECISION` ارتقا می‌دهد تا دقت عددی از دست نرود.
+- Downgrade این Migration عمداً پشتیبانی نمی‌شود؛ بازگشت باید از طریق بازیابی پشتیبان تأییدشده انجام شود.
+- از اجرای `pg_restore --clean` روی Production خودداری کنید.
+- این PR هیچ Secret، دادهٔ Production، Neon branch یا Vercel environment را تغییر نمی‌دهد.
+- SQLite فقط برای fixtureهای قدیمی تست مجاز است و runtime برنامه باید PostgreSQL باشد.
