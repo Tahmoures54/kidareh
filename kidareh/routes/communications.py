@@ -20,57 +20,61 @@ def require_user():
 
 
 def ensure_tables():
-    """Create communication tables idempotently for the active database."""
+    """Create communication tables idempotently for SQLite and PostgreSQL."""
     with get_connection() as db:
-        db.execute("""CREATE TABLE IF NOT EXISTS conversations (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+        is_postgres = getattr(db, "dialect_name", "") == "postgresql"
+        identity_column = "SERIAL PRIMARY KEY" if is_postgres else "INTEGER PRIMARY KEY AUTOINCREMENT"
+        timestamp_default = "CURRENT_TIMESTAMP::text" if is_postgres else "CURRENT_TIMESTAMP"
+
+        db.execute(f"""CREATE TABLE IF NOT EXISTS conversations (
+            id {identity_column},
             listing_id INTEGER NOT NULL,
             buyer_id INTEGER NOT NULL,
             seller_id INTEGER NOT NULL,
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            created_at TEXT NOT NULL DEFAULT {timestamp_default},
+            updated_at TEXT NOT NULL DEFAULT {timestamp_default},
             UNIQUE(listing_id, buyer_id),
             CHECK(buyer_id <> seller_id)
         )""")
         db.execute("CREATE INDEX IF NOT EXISTS idx_conversations_buyer ON conversations(buyer_id, updated_at DESC)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_conversations_seller ON conversations(seller_id, updated_at DESC)")
-        db.execute("""CREATE TABLE IF NOT EXISTS conversation_messages (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+        db.execute(f"""CREATE TABLE IF NOT EXISTS conversation_messages (
+            id {identity_column},
             conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
             sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             body TEXT NOT NULL,
             read_at TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            created_at TEXT NOT NULL DEFAULT {timestamp_default}
         )""")
         db.execute("CREATE INDEX IF NOT EXISTS idx_conversation_messages_thread ON conversation_messages(conversation_id, id)")
-        db.execute("""CREATE TABLE IF NOT EXISTS support_tickets (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+        db.execute(f"""CREATE TABLE IF NOT EXISTS support_tickets (
+            id {identity_column},
             user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             title TEXT NOT NULL,
             category TEXT NOT NULL DEFAULT 'general',
             status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','in_progress','answered','closed')),
             priority TEXT NOT NULL DEFAULT 'normal' CHECK(priority IN ('low','normal','high')),
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            created_at TEXT NOT NULL DEFAULT {timestamp_default},
+            updated_at TEXT NOT NULL DEFAULT {timestamp_default}
         )""")
-        db.execute("""CREATE TABLE IF NOT EXISTS support_messages (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+        db.execute(f"""CREATE TABLE IF NOT EXISTS support_messages (
+            id {identity_column},
             ticket_id INTEGER NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
             sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             body TEXT NOT NULL,
             is_admin_reply INTEGER NOT NULL DEFAULT 0,
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            created_at TEXT NOT NULL DEFAULT {timestamp_default}
         )""")
         db.execute("CREATE INDEX IF NOT EXISTS idx_support_tickets_status ON support_tickets(status, updated_at DESC)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_support_messages_ticket ON support_messages(ticket_id, id)")
-        db.execute("""CREATE TABLE IF NOT EXISTS in_app_notifications (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+        db.execute(f"""CREATE TABLE IF NOT EXISTS in_app_notifications (
+            id {identity_column},
             user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             kind TEXT NOT NULL,
             title TEXT NOT NULL,
             body TEXT NOT NULL DEFAULT '',
             target_url TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            created_at TEXT NOT NULL DEFAULT {timestamp_default},
             read_at TEXT NOT NULL DEFAULT ''
         )""")
         db.execute("CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON in_app_notifications(user_id, read_at, id DESC)")
