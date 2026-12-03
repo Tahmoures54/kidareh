@@ -11,7 +11,7 @@
 - [x] SQLite در runtime غیرفعال و PostgreSQL backend اجباری شده است.
 - [x] Alembic برای bootstrap و revisionهای schema فعال است.
 - [x] CI اصلی شامل تست برنامه و PostgreSQL 16 روی commit ادغام‌شده موفق شده است (run: `47166596174`).
-- [ ] شکست workflow مستقل `47166596180` در مرحلهٔ تست بررسی و رفع شود.
+- [ ] اجرای مجدد workflow Liara پس از افزودن PostgreSQL service و env تست سبز شود (run قبلی `47166596180` شکست خورده بود).
 - [ ] تست‌های legacy از SQLite به PostgreSQL منتقل شوند و fixtureهای SQLite حذف شوند.
 
 ## استقرار
