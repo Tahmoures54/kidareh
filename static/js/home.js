@@ -15,7 +15,7 @@
   if (slides.length < 2 || dots.length !== slides.length) return;
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const CYCLE_MS = 3200;
+  const CYCLE_MS = 5200;
   const EXIT_MS = 780;
   let active = Math.max(0, slides.findIndex((slide) => slide.classList.contains("is-active")));
   let timer = null;
@@ -57,7 +57,7 @@
   }
 
   function shouldRun() {
-    return !manuallyPaused && onScreen && !document.hidden;
+    return !reduceMotion.matches && !manuallyPaused && onScreen && !document.hidden;
   }
 
   function start() {
@@ -101,6 +101,7 @@
   visual.addEventListener("touchcancel", () => { touchStartX = null; start(); }, { passive: true });
 
   document.addEventListener("visibilitychange", start);
+  reduceMotion.addEventListener?.("change", start);
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver((entries) => {
       onScreen = Boolean(entries[0]?.isIntersecting);
