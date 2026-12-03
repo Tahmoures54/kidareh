@@ -217,6 +217,22 @@ def test_home_empty_market_guides_first_local_seller_and_filtered_search():
     assert "!reduceMotion.matches" in home_js
 
 
+def test_customer_account_shortcuts_show_live_activity_counts():
+    template = read("templates/pages/account/profile.html")
+    pages_js = read("static/js/pages.js")
+    base = read("templates/base.html")
+
+    assert 'id="accountSavedCount"' in template
+    assert 'id="accountFollowingCount"' in template
+    assert 'id="accountConversationCount"' in template
+    assert '"/api/products/saved"' in pages_js
+    assert '"/api/stores/following"' in pages_js
+    assert '"/api/conversations"' in pages_js
+    assert "Promise.allSettled" in pages_js
+    assert "loadAccountActivityCounts();" in pages_js
+    assert "20261203-account-activity" in base
+
+
 # ---------- PWA manifest / icons / shortcuts ----------
 def test_manifest_meets_installability_requirements(client):
     manifest = json.loads(
