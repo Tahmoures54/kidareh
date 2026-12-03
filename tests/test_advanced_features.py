@@ -65,6 +65,7 @@ def _make_client(monkeypatch, tmp_path, filename="advanced-features.sqlite3"):
     db_path = tmp_path / filename
     _patch_db_path(monkeypatch, db_path)
     monkeypatch.setitem(app_module.app.config, "TESTING", True)
+    monkeypatch.setitem(app_module.app.config, "_kidareh_communications_schema_ready", False)
     app_module.initialize_database()
     return app_module.app.test_client()
 
