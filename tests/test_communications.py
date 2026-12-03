@@ -71,9 +71,9 @@ def setup_client(monkeypatch, tmp_path, phone="09120000000", role="seller"):
 
     app_module.initialize_database()
 
-    # Ensure communications tables exist even before the first API call.
-    from kidareh.routes.communications import ensure_tables as _ensure_comm_tables
-    _ensure_comm_tables()
+    # Each temporary database must exercise the same lazy schema bootstrap
+    # used by the first communications API request in production.
+    monkeypatch.setitem(app_module.app.config, "_kidareh_communications_schema_ready", False)
 
     client = app_module.app.test_client()
     with app_module.get_connection() as db:
@@ -147,6 +147,29 @@ def test_conversation_is_private_to_participants(monkeypatch, tmp_path):
         json={"body": "سلام"},
     )
     assert write.status_code in (403, 404)
+
+
+def test_seller_stats_report_customer_conversations_not_sales(monkeypatch, tmp_path):
+    client, seller_id, _ = setup_client(monkeypatch, tmp_path)
+    # First communications request initializes its tables automatically.
+    assert client.get("/api/conversations").status_code == 200
+    with app_module.get_connection() as db:
+        buyer_id = _create_user(db, "خریدار آمار", "09120000031", role="buyer")
+        listing_id = db.execute(
+            "SELECT id FROM listings WHERE title='کالای تست'"
+        ).fetchone()[0]
+        db.execute(
+            "INSERT INTO conversations(listing_id,buyer_id,seller_id) VALUES(?,?,?)",
+            (listing_id, buyer_id, seller_id),
+        )
+        db.commit()
+
+    response = client.get("/api/seller/stats")
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["conversations"] == 1
+    assert "sales" not in data
+    assert {"label": "گفت‌وگوها", "value": 1} in data["chart"]
 
 
 def test_support_ticket_owner_and_admin_reply(monkeypatch, tmp_path):

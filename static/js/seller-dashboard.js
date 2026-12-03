@@ -92,7 +92,7 @@
     const statsNote = document.getElementById("sellerStatsNote");
     if (statsNote) {
       const viewsEl = document.getElementById("sellerViewsStat");
-      const salesEl = document.getElementById("sellerSalesStat");
+      const conversationsEl = document.getElementById("sellerConversationsStat");
       const listingsEl = document.getElementById("sellerListingsStat");
       const chartEl = document.getElementById("sellerStatsChart");
       const fmt = (n) => Number(n || 0).toLocaleString("fa-IR");
@@ -117,7 +117,7 @@
         table.innerHTML =
           "<tbody>" +
           "<tr><td>بازدید</td><td>" + fmt(stats.views) + "</td></tr>" +
-          "<tr><td>سفارش‌ها</td><td>" + fmt(stats.sales) + "</td></tr>" +
+          "<tr><td>گفت‌وگوها</td><td>" + fmt(stats.conversations) + "</td></tr>" +
           "<tr><td>تعداد کالا</td><td>" + fmt(stats.listing_count) + "</td></tr>" +
           "</tbody>";
         chartEl.parentElement.replaceChildren(table);
@@ -136,14 +136,14 @@
           if (response.status === 403) {
             setStatsNote("این بخش فقط برای حساب‌های فروشنده قابل مشاهده است.");
             if (viewsEl) viewsEl.textContent = "—";
-            if (salesEl) salesEl.textContent = "—";
+            if (conversationsEl) conversationsEl.textContent = "—";
             if (listingsEl) listingsEl.textContent = "—";
             return;
           }
           if (!response.ok) throw new Error("stats_unavailable");
           const stats = await response.json();
           if (viewsEl) viewsEl.textContent = fmt(stats.views);
-          if (salesEl) salesEl.textContent = fmt(stats.sales);
+          if (conversationsEl) conversationsEl.textContent = fmt(stats.conversations);
           if (listingsEl) listingsEl.textContent = fmt(stats.listing_count);
 
           if (window.Chart && chartEl) {
@@ -151,10 +151,10 @@
             chartInstance = new window.Chart(chartEl, {
               type: "bar",
               data: {
-                labels: ["بازدید", "سفارش‌ها", "کالاهای ثبت‌شده"],
+                labels: ["بازدید", "گفت‌وگوها", "کالاهای ثبت‌شده"],
                 datasets: [{
                   label: "آمار",
-                  data: [stats.views || 0, stats.sales || 0, stats.listing_count || 0],
+                  data: [stats.views || 0, stats.conversations || 0, stats.listing_count || 0],
                   backgroundColor: ["#0891B2", "#0D9488", "#64748B"],
                   borderRadius: 8,
                   maxBarThickness: 54,

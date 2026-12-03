@@ -65,6 +65,7 @@ def _make_client(monkeypatch, tmp_path, filename="advanced-features.sqlite3"):
     db_path = tmp_path / filename
     _patch_db_path(monkeypatch, db_path)
     monkeypatch.setitem(app_module.app.config, "TESTING", True)
+    monkeypatch.setitem(app_module.app.config, "_kidareh_communications_schema_ready", False)
     app_module.initialize_database()
     return app_module.app.test_client()
 
@@ -202,7 +203,7 @@ def test_seller_stats_are_scoped_to_current_user(monkeypatch, tmp_path):
     payload = r.get_json()
     assert payload["listing_count"] == 2
     assert isinstance(payload["views"], int) and payload["views"] >= 0
-    assert isinstance(payload["sales"], int) and payload["sales"] >= 0
+    assert isinstance(payload["conversations"], int) and payload["conversations"] >= 0
 
     # Another seller with no listings sees zeros, not the first seller's data.
     with app_module.get_connection() as db:
@@ -215,7 +216,7 @@ def test_seller_stats_are_scoped_to_current_user(monkeypatch, tmp_path):
     payload = r.get_json()
     assert payload["listing_count"] == 0
     assert payload["views"] == 0
-    assert payload["sales"] == 0
+    assert payload["conversations"] == 0
 
 
 def test_seller_stats_requires_authentication(monkeypatch, tmp_path):
