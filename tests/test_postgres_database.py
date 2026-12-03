@@ -405,6 +405,51 @@ def test_full_flask_app_boots_and_health_checks_on_postgres(tmp_path, monkeypatc
     assert me_response.get_json()["user"]["role"] == "seller"
     dashboard_response = client.get("/seller")
     assert dashboard_response.status_code == 200
+
+    # Exercise the core marketplace transaction path on PostgreSQL itself:
+    # create the seller's physical store, publish a listing, then discover both
+    # through the same public APIs used by buyers.
+    csrf_token = profile_response.get_json()["csrf_token"]
+    store_response = client.post(
+        "/api/stores",
+        json={
+            "name": "فروشگاه آزمایشی PostgreSQL",
+            "category": "home",
+            "city": "تهران",
+            "description": "فروشگاه آزمایشی برای آزمون مسیر خرید حضوری",
+            "in_person": True,
+        },
+        headers={"X-CSRF-Token": csrf_token},
+    )
+    assert store_response.status_code == 201, store_response.get_json()
+    store = store_response.get_json()["item"]
+    assert store["name"] == "فروشگاه آزمایشی PostgreSQL"
+
+    listing_response = client.post(
+        "/api/listings",
+        json={
+            "title": "میز مطالعه آزمایشی PostgreSQL",
+            "category": "home",
+            "city": "تهران",
+            "price": 1250000,
+            "description": "امکان بررسی و خرید حضوری",
+        },
+        headers={"X-CSRF-Token": csrf_token},
+    )
+    assert listing_response.status_code == 201, listing_response.get_json()
+    listing = listing_response.get_json()["item"]
+    assert listing["store_id"] == store["id"]
+
+    public_listing = client.get(
+        "/api/listings?q=میز مطالعه آزمایشی PostgreSQL&city=تهران"
+    )
+    assert public_listing.status_code == 200
+    assert any(item["id"] == listing["id"] for item in public_listing.get_json()["items"])
+
+    public_stores = client.get("/api/stores?q=فروشگاه آزمایشی PostgreSQL&city=تهران")
+    assert public_stores.status_code == 200
+    assert any(item["id"] == store["id"] for item in public_stores.get_json()["items"])
+
     app.extensions["kidareh_db"].dispose()
 
 
