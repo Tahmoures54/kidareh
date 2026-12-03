@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    # Also validate focused follow-up PRs targeting the hardening branch.
+    branches: [main, hardening/postgresql-only-runtime]
   workflow_dispatch:
 
 # توکن فقط read-only — این workflow چیزی نمی‌نویسد
