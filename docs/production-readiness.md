@@ -34,7 +34,7 @@
 ## آزمون‌های خودکار و استقرار ثبت‌شده
 
 - CI اصلی commit `439aab9b24f682c7974f4622543e5e479e7db748`، اجرای `47166596174`: موفق؛ تست‌های برنامه و PostgreSQL 16 سبز.
-- Workflow جداگانهٔ `47166596180`: شکست در مرحلهٔ `Run tests`; تا بررسی علت، آن را شکست باز محسوب کنید.
+- Workflow جداگانهٔ Liara با اجرای `47166596180` در مرحلهٔ `Run tests` شکست خورد. فایل workflow برای اجرای بعدی با PostgreSQL 16 و متغیرهای تست همسان‌سازی شده؛ نتیجهٔ اجرای مجدد هنوز تأیید نشده است.
 - Vercel Production: deployment `dpl_DNJaxpdbF3ih1C95hxrNU1MaZEdt`، وضعیت `READY`، دامنهٔ `kidareh.vercel.app`، commit بالا.
 - Smoke testهای HTTP برای homepage، health و فهرست‌های عمومی قبلاً موفق بوده‌اند؛ این آزمون‌ها معادل ثبت‌نام واقعی یا تست عملیات authenticated نیستند.
 
