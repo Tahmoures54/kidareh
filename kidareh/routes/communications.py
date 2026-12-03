@@ -388,7 +388,7 @@ def seller_stats():
         listing_count = len(listings)
         tables = db.table_names()
         views = 0
-        sales = 0
+        conversations = 0
         if "listing_views" in tables:
             cols = db.column_names("listing_views")
             if "listing_id" in cols:
@@ -397,21 +397,21 @@ def seller_stats():
                     "(SELECT id FROM listings WHERE owner_id=? OR store_id IN (SELECT id FROM stores WHERE owner_id=?))",
                     (user["id"], user["id"]),
                 ).fetchone()[0]
-        if "orders" in tables:
-            cols = db.column_names("orders")
-            if "listing_id" in cols:
-                sales = db.execute(
-                    "SELECT COUNT(*) FROM orders WHERE listing_id IN "
-                    "(SELECT id FROM listings WHERE owner_id=? OR store_id IN (SELECT id FROM stores WHERE owner_id=?))",
-                    (user["id"], user["id"]),
-                ).fetchone()[0]
+        # Kidareh facilitates discovery and in-person contact, not online sales.
+        # Count customer conversations as an engagement signal; never label them
+        # as completed orders or sales.
+        if "conversations" in tables and "seller_id" in db.column_names("conversations"):
+            conversations = db.execute(
+                "SELECT COUNT(*) FROM conversations WHERE seller_id=?",
+                (user["id"],),
+            ).fetchone()[0]
     return jsonify({
         "listing_count": listing_count,
         "views": int(views),
-        "sales": int(sales),
+        "conversations": int(conversations),
         "chart": [
             {"label": "کالاها", "value": listing_count},
             {"label": "بازدید", "value": int(views)},
-            {"label": "فروش", "value": int(sales)},
+            {"label": "گفت‌وگوها", "value": int(conversations)},
         ],
     })
