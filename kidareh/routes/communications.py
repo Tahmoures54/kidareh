@@ -1,6 +1,6 @@
 """Buyer/seller conversations, customer support tickets, and admin overview."""
 import os
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 from ..core import current_user, csrf_valid, get_connection
 from ..services import rate_limits
 
@@ -20,6 +20,7 @@ def require_user():
 
 
 def ensure_tables():
+    """Create communication tables idempotently for the active database."""
     with get_connection() as db:
         db.execute("""CREATE TABLE IF NOT EXISTS conversations (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -73,6 +74,20 @@ def ensure_tables():
             read_at TEXT NOT NULL DEFAULT ''
         )""")
         db.execute("CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON in_app_notifications(user_id, read_at, id DESC)")
+
+
+@bp.before_request
+def ensure_communications_schema():
+    """Lazily initialize communication tables before their first API request.
+
+    The operation is idempotent and scoped to this Flask app process. This
+    avoids making every request pay for DDL while ensuring production does not
+    depend on test fixtures or a manual database setup step.
+    """
+    if current_app.config.get("_kidareh_communications_schema_ready"):
+        return
+    ensure_tables()
+    current_app.config["_kidareh_communications_schema_ready"] = True
 
 
 @bp.get("/api/conversations")
