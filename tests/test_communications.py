@@ -149,6 +149,27 @@ def test_conversation_is_private_to_participants(monkeypatch, tmp_path):
     assert write.status_code in (403, 404)
 
 
+def test_seller_stats_report_customer_conversations_not_sales(monkeypatch, tmp_path):
+    client, seller_id, _ = setup_client(monkeypatch, tmp_path)
+    with app_module.get_connection() as db:
+        buyer_id = _create_user(db, "خریدار آمار", "09120000031", role="buyer")
+        listing_id = db.execute(
+            "SELECT id FROM listings WHERE title='کالای تست'"
+        ).fetchone()[0]
+        db.execute(
+            "INSERT INTO conversations(listing_id,buyer_id,seller_id) VALUES(?,?,?)",
+            (listing_id, buyer_id, seller_id),
+        )
+        db.commit()
+
+    response = client.get("/api/seller/stats")
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["conversations"] == 1
+    assert "sales" not in data
+    assert {"label": "گفت‌وگوها", "value": 1} in data["chart"]
+
+
 def test_support_ticket_owner_and_admin_reply(monkeypatch, tmp_path):
     client, _, _ = setup_client(monkeypatch, tmp_path)
     monkeypatch.setenv("ADMIN_PHONE", "09120000000")
