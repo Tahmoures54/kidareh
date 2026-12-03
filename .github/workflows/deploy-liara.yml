@@ -16,6 +16,20 @@ jobs:
   test:
     name: Test before deployment
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: kidareh_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d kidareh_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -50,7 +64,11 @@ jobs:
           find static -name '*.js' -print0 | xargs -0 -n1 node --check
 
       - name: Run tests
-        run: python -m pytest -q
+        run: python -m pytest -q --tb=short
+        env:
+          SECRET_KEY: test-secret-key-not-for-production
+          FLASK_ENV: testing
+          KIDAREH_TEST_POSTGRES_URL: postgresql+psycopg://postgres:postgres@localhost:5432/kidareh_test
 
   deploy:
     name: Deploy to Liara
