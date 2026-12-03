@@ -21,8 +21,8 @@
 - [x] Vercel Production deployment برای commit بالا با وضعیت `READY` ثبت شده است.
 - [x] Smoke test پایهٔ صفحهٔ اصلی، health و APIهای عمومی قبلاً موفق بوده است.
 - [ ] مقصد مستقل Preview از Production تأیید و در تنظیمات Vercel اعمال شود.
-- [ ] smoke test جدید پس از آخرین deploy ثبت شود.
-- [ ] Liara فقط پس از رفع شکست workflow و آزمون محیط واقعی، مقصد انتشار تأییدشده محسوب شود.
+- [x] Smoke test پس از آخرین deploy: homepage، `/api/health`، `/api/listings` و `/api/stores` همگی HTTP 200؛ دیتابیس ok، Blob پیکربندی‌شده، شمارش کالا و فروشگاه صفر.
+- [ ] Liara هنوز deploy نشده؛ job آن به دلیل تنظیم نبودن `LIARA_APP_NAME` skipped است. فقط در صورت انتخاب Liara، متغیر و Secret لازم را تنظیم و deploy واقعی را تأیید کنید.
 
 ## دیتابیس و بازیابی
 
@@ -67,4 +67,4 @@ Kidareh برای کشف کالا و فروشگاه فیزیکی، مقایسهٔ
 
 ## حکم فعلی
 
-**کد PostgreSQL و استقرار پایه تأیید شده‌اند؛ پذیرش تجاری کامل هنوز باز است.** اولویت بعدی: جداسازی Preview، backup/restore rehearsal، رفع workflow شکست‌خورده و آزمون authenticated end-to-end.
+**کد PostgreSQL و استقرار پایه تأیید شده‌اند؛ پذیرش تجاری کامل هنوز باز است.** اولویت بعدی: جداسازی Preview، backup/restore rehearsal و آزمون authenticated end-to-end.
