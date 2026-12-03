@@ -418,6 +418,23 @@
       target.innerHTML=data.items.length?data.items.map(s=>'<div class="following-store-row">'+storeCard(s)+'</div>').join(""):'<div class="empty-page-state">هنوز فروشگاهی را دنبال نکرده‌ای.</div>';
     }catch(e){target.innerHTML='<div class="empty-page-state">'+escapeHTML(e.message)+'</div>'}
   }
+  async function loadAccountActivityCounts() {
+    const metrics = [
+      { id: "accountSavedCount", url: "/api/products/saved" },
+      { id: "accountFollowingCount", url: "/api/stores/following" },
+      { id: "accountConversationCount", url: "/api/conversations" },
+    ];
+    const results = await Promise.allSettled(metrics.map((metric) => api(metric.url)));
+    results.forEach((result, index) => {
+      const badge = document.getElementById(metrics[index].id);
+      if (!badge) return;
+      badge.hidden = false;
+      badge.textContent = result.status === "fulfilled"
+        ? fmt.format(Array.isArray(result.value.items) ? result.value.items.length : 0)
+        : "—";
+    });
+  }
+
   async function initAccount(){
     const status=document.querySelector("#accountStatus"),actions=document.querySelector("#accountActions");
     const form=document.querySelector("#profileEditForm"),nameInput=document.querySelector("#profileName"),phoneInput=document.querySelector("#profilePhone"),feedback=document.querySelector("#profileFeedback");
@@ -426,6 +443,7 @@
     try{
       const data=await api("/api/auth/me");user=data.user;
       if(user){
+        loadAccountActivityCounts();
         if(status)status.innerHTML='<strong>سلام '+escapeHTML(user.name||"")+'!</strong><p>پروفایل شما آماده است.</p>';
         if(actions)actions.innerHTML='<button id="editProfileButton" class="button button-primary" type="button">ویرایش پروفایل</button><a class="button button-outline" href="'+(user.role==="seller"?"/seller":"/search")+'">'+(user.role==="seller"?"رفتن به داشبورد فروشنده":"شروع جست‌وجو")+'</a><button id="logoutButton" class="button button-outline" type="button">خروج</button>';
         if(form){form.hidden=true;nameInput.value=user.name||"";phoneInput.value=user.phone||"";}
