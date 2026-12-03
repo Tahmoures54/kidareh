@@ -393,6 +393,14 @@ def test_full_flask_app_boots_and_health_checks_on_postgres(tmp_path, monkeypatc
     assert me_response.get_json()["user"]["role"] == "seller"
     dashboard_response = client.get("/seller")
     assert dashboard_response.status_code == 200
+
+    # The first communications API request must bootstrap its schema on the
+    # actual PostgreSQL runtime, without a test-only ensure_tables() call.
+    conversations_response = client.get("/api/conversations")
+    assert conversations_response.status_code == 200
+    seller_stats_response = client.get("/api/seller/stats")
+    assert seller_stats_response.status_code == 200
+    assert seller_stats_response.get_json()["conversations"] == 0
     app.extensions["kidareh_db"].dispose()
 
 

@@ -1,6 +1,6 @@
 """Buyer/seller conversations, customer support tickets, and admin overview."""
 import os
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 from ..core import current_user, csrf_valid, get_connection
 from ..services import rate_limits
 
@@ -20,59 +20,78 @@ def require_user():
 
 
 def ensure_tables():
+    """Create communication tables idempotently for SQLite and PostgreSQL."""
     with get_connection() as db:
-        db.execute("""CREATE TABLE IF NOT EXISTS conversations (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+        is_postgres = getattr(db, "dialect_name", "") == "postgresql"
+        identity_column = "SERIAL PRIMARY KEY" if is_postgres else "INTEGER PRIMARY KEY AUTOINCREMENT"
+        timestamp_default = "CURRENT_TIMESTAMP::text" if is_postgres else "CURRENT_TIMESTAMP"
+
+        db.execute(f"""CREATE TABLE IF NOT EXISTS conversations (
+            id {identity_column},
             listing_id INTEGER NOT NULL,
             buyer_id INTEGER NOT NULL,
             seller_id INTEGER NOT NULL,
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            created_at TEXT NOT NULL DEFAULT {timestamp_default},
+            updated_at TEXT NOT NULL DEFAULT {timestamp_default},
             UNIQUE(listing_id, buyer_id),
             CHECK(buyer_id <> seller_id)
         )""")
         db.execute("CREATE INDEX IF NOT EXISTS idx_conversations_buyer ON conversations(buyer_id, updated_at DESC)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_conversations_seller ON conversations(seller_id, updated_at DESC)")
-        db.execute("""CREATE TABLE IF NOT EXISTS conversation_messages (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+        db.execute(f"""CREATE TABLE IF NOT EXISTS conversation_messages (
+            id {identity_column},
             conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
             sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             body TEXT NOT NULL,
             read_at TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            created_at TEXT NOT NULL DEFAULT {timestamp_default}
         )""")
         db.execute("CREATE INDEX IF NOT EXISTS idx_conversation_messages_thread ON conversation_messages(conversation_id, id)")
-        db.execute("""CREATE TABLE IF NOT EXISTS support_tickets (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+        db.execute(f"""CREATE TABLE IF NOT EXISTS support_tickets (
+            id {identity_column},
             user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             title TEXT NOT NULL,
             category TEXT NOT NULL DEFAULT 'general',
             status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','in_progress','answered','closed')),
             priority TEXT NOT NULL DEFAULT 'normal' CHECK(priority IN ('low','normal','high')),
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            created_at TEXT NOT NULL DEFAULT {timestamp_default},
+            updated_at TEXT NOT NULL DEFAULT {timestamp_default}
         )""")
-        db.execute("""CREATE TABLE IF NOT EXISTS support_messages (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+        db.execute(f"""CREATE TABLE IF NOT EXISTS support_messages (
+            id {identity_column},
             ticket_id INTEGER NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
             sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             body TEXT NOT NULL,
             is_admin_reply INTEGER NOT NULL DEFAULT 0,
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            created_at TEXT NOT NULL DEFAULT {timestamp_default}
         )""")
         db.execute("CREATE INDEX IF NOT EXISTS idx_support_tickets_status ON support_tickets(status, updated_at DESC)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_support_messages_ticket ON support_messages(ticket_id, id)")
-        db.execute("""CREATE TABLE IF NOT EXISTS in_app_notifications (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+        db.execute(f"""CREATE TABLE IF NOT EXISTS in_app_notifications (
+            id {identity_column},
             user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             kind TEXT NOT NULL,
             title TEXT NOT NULL,
             body TEXT NOT NULL DEFAULT '',
             target_url TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            created_at TEXT NOT NULL DEFAULT {timestamp_default},
             read_at TEXT NOT NULL DEFAULT ''
         )""")
         db.execute("CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON in_app_notifications(user_id, read_at, id DESC)")
+
+
+@bp.before_request
+def ensure_communications_schema():
+    """Lazily initialize communication tables before their first API request.
+
+    The operation is idempotent and scoped to this Flask app process. This
+    avoids making every request pay for DDL while ensuring production does not
+    depend on test fixtures or a manual database setup step.
+    """
+    if current_app.config.get("_kidareh_communications_schema_ready"):
+        return
+    ensure_tables()
+    current_app.config["_kidareh_communications_schema_ready"] = True
 
 
 @bp.get("/api/conversations")
@@ -388,7 +407,7 @@ def seller_stats():
         listing_count = len(listings)
         tables = db.table_names()
         views = 0
-        sales = 0
+        conversations = 0
         if "listing_views" in tables:
             cols = db.column_names("listing_views")
             if "listing_id" in cols:
@@ -397,21 +416,21 @@ def seller_stats():
                     "(SELECT id FROM listings WHERE owner_id=? OR store_id IN (SELECT id FROM stores WHERE owner_id=?))",
                     (user["id"], user["id"]),
                 ).fetchone()[0]
-        if "orders" in tables:
-            cols = db.column_names("orders")
-            if "listing_id" in cols:
-                sales = db.execute(
-                    "SELECT COUNT(*) FROM orders WHERE listing_id IN "
-                    "(SELECT id FROM listings WHERE owner_id=? OR store_id IN (SELECT id FROM stores WHERE owner_id=?))",
-                    (user["id"], user["id"]),
-                ).fetchone()[0]
+        # Kidareh facilitates discovery and in-person contact, not online sales.
+        # Count customer conversations as an engagement signal; never label them
+        # as completed orders or sales.
+        if "conversations" in tables and "seller_id" in db.column_names("conversations"):
+            conversations = db.execute(
+                "SELECT COUNT(*) FROM conversations WHERE seller_id=?",
+                (user["id"],),
+            ).fetchone()[0]
     return jsonify({
         "listing_count": listing_count,
         "views": int(views),
-        "sales": int(sales),
+        "conversations": int(conversations),
         "chart": [
             {"label": "کالاها", "value": listing_count},
             {"label": "بازدید", "value": int(views)},
-            {"label": "فروش", "value": int(sales)},
+            {"label": "گفت‌وگوها", "value": int(conversations)},
         ],
     })
