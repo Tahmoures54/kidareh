@@ -203,6 +203,23 @@
   .shortcut-list a:hover span {
     color: #0E7490;
   }
+  .shortcut-list a .shortcut-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.8rem;
+    min-height: 1.55rem;
+    padding: 0 0.45rem;
+    border-radius: 999px;
+    background: #E0F2FE;
+    color: #0E7490;
+    font-size: 0.76rem;
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
+  }
+  .shortcut-list a .shortcut-count[hidden] {
+    display: none !important;
+  }
   .shortcut-icon {
     display: inline-grid;
     place-items: center;
@@ -255,6 +272,10 @@
     .shortcut-list a:hover {
       background: #083344;
       border-color: #155E75;
+    }
+    .shortcut-list a .shortcut-count {
+      background: #083344;
+      color: #67E8F9;
     }
     .account-subnav a {
       background: var(--color-surface, #111B2A);
@@ -346,14 +367,17 @@
     <div class="shortcut-list">
       <a href="/saved">
         <span><span class="shortcut-icon" aria-hidden="true">♡</span> کالاهای ذخیره‌شده</span>
+        <span class="shortcut-count" id="accountSavedCount" aria-label="تعداد کالاهای ذخیره‌شده" hidden>—</span>
         <span aria-hidden="true">←</span>
       </a>
       <a href="/following">
         <span><span class="shortcut-icon" aria-hidden="true">★</span> فروشگاه‌های دنبال‌شده</span>
+        <span class="shortcut-count" id="accountFollowingCount" aria-label="تعداد فروشگاه‌های دنبال‌شده" hidden>—</span>
         <span aria-hidden="true">←</span>
       </a>
       <a href="/messages">
         <span><span class="shortcut-icon" aria-hidden="true">💬</span> گفت‌وگوها</span>
+        <span class="shortcut-count" id="accountConversationCount" aria-label="تعداد گفت‌وگوها" hidden>—</span>
         <span aria-hidden="true">←</span>
       </a>
       <a href="/support">
