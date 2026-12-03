@@ -11,7 +11,8 @@
 - [x] SQLite در runtime غیرفعال و PostgreSQL backend اجباری شده است.
 - [x] Alembic برای bootstrap و revisionهای schema فعال است.
 - [x] CI اصلی شامل تست برنامه و PostgreSQL 16 روی commit ادغام‌شده موفق شده است (run: `47166596174`).
-- [ ] اجرای مجدد workflow Liara پس از افزودن PostgreSQL service و env تست سبز شود (run قبلی `47166596180` شکست خورده بود).
+- [x] تست‌های پیش از استقرار Liara پس از افزودن PostgreSQL service و env در اجرای `47182030639` سبز شدند.
+- [ ] اگر Liara قرار است میزبان فعال باشد، `LIARA_APP_NAME` و Secret مربوط به token را تنظیم و deploy واقعی را جداگانه تأیید کنید؛ در غیر این صورت skipped ماندن deploy اختیاری است.
 - [ ] تست‌های legacy از SQLite به PostgreSQL منتقل شوند و fixtureهای SQLite حذف شوند.
 
 ## استقرار
