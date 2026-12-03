@@ -23,10 +23,11 @@ For a separate direct/unpooled migration endpoint, optionally set `MIGRATION_DAT
 On PostgreSQL startup, the app:
 1. Acquires a transaction-scoped PostgreSQL advisory lock (compatible with PgBouncer transaction pooling).
 2. Runs Alembic to head.
-3. Applies revision `0002_postgresql_bootstrap`, which runs the repository's PostgreSQL-native schema migration modules.
-4. Ensures PostgreSQL performance and Persian full-text GIN indexes, reflects the schema, and checks the core tables.
+3. Applies the PostgreSQL schema bootstrap and all later Alembic revisions, currently through `0004_double_precision`.
+4. Revision `0004` widens sensitive timestamp/coordinate columns from `REAL` to `DOUBLE PRECISION` without discarding precision.
+5. Ensures PostgreSQL performance and Persian full-text GIN indexes, reflects the schema, and checks the core tables.
 
-The bootstrap is intended for a fresh empty PostgreSQL schema. No business rows are transferred from SQLite because the project currently has no data. Existing tables and incompatible pre-existing columns must still be inspected before applying revisions. Do not assume an automated downgrade is a safe rollback.
+The bootstrap can create a fresh schema, while later revisions may alter existing columns. Do not assume Production is empty: an empty listings/stores response does not prove there are no users, messages, notifications, or commerce records. No SQLite data transfer is implemented by this PR. Inspect the actual source of truth and verify a full PostgreSQL backup plus a successful restore rehearsal before applying schema changes to Production. Revision `0004` intentionally has no downgrade; restore a verified backup instead.
 
 ## Preflight commands
 
@@ -44,11 +45,12 @@ The runtime check is read-only with respect to business data. It verifies Postgr
 PostgreSQL is the only supported application backend. CI runs PostgreSQL 16 integration coverage for schema bootstrap, health checks, Persian full-text search, rate-limit concurrency, OTP cooldown concurrency, and advisory-lock coordination. A small legacy SQLite test harness remains temporarily while the broad route tests are ported; it is not available in deployed runtime.
 
 Before promoting a new deployment:
-- Verify the exact Neon project/branch/database and apply the Alembic schema to a fresh empty database.
+- Verify the exact Neon project/branch/database and identify whether it already contains business data.
+- Create a full PostgreSQL backup and prove it can be restored into a disposable database/Neon branch; compare important table row counts.
 - Run `python scripts/check_production.py` with the exact Vercel Production environment variables before promotion; it rejects ephemeral SQLite and missing Blob configuration.
 - Run full startup and authenticated end-to-end flows on a Preview using PostgreSQL.
-- Verify registration, OTP verification, session persistence, seller dashboard access, listing create/edit/search, image upload, and rate limiting across cold starts/instances.
-- Verify Neon connection limits, SSL, pooler/direct URLs, backups, and a rollback plan.
+- Verify registration, OTP verification, session persistence, seller dashboard access, listing create/edit/search, image upload, communications schema bootstrap, and rate limiting across cold starts/instances.
+- Verify Neon connection limits, SSL, pooler/direct URLs, and a documented recovery plan. Do not run destructive restore commands against Production.
 - Keep a verified PostgreSQL backup and the prior deployment available until the rollback window closes.
 
 ## Test-suite policy
@@ -57,4 +59,4 @@ All acceptance tests are enabled in `pytest.ini`. A legacy OTP test was updated 
 
 ## Verification available in this build environment
 
-GitHub Actions is the source of truth for verification. It runs the application suite (a few legacy tests still use a temporary SQLite fixture) and a separate PostgreSQL 16 integration suite. Do not treat a successful isolated adapter test as proof that the live Neon database or hosted deployment has been verified.
+GitHub Actions is the source of truth for automated verification. It runs the application suite (some legacy route tests still use a temporary SQLite fixture) and a separate PostgreSQL 16 integration suite. As of 2026-12-03, Vercel Preview and the current Production deployment have passed read-only smoke checks for `/api/health`, `/api/listings`, `/api/stores`, and homepage HTTP 200 responses. These checks do not replace authenticated registration/OTP, image-upload, or backup/restore rehearsals.
