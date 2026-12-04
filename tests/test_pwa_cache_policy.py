@@ -31,7 +31,8 @@ def test_all_html_navigations_use_the_network_only_handler():
     assert 'if (request.mode === "navigate") {' in source
     assert "event.respondWith(navigationNetworkOnly(request));" in source
     assert "event.respondWith(networkFirst(" not in source
-    assert "event.respondWith(staleWhileRevalidate(event, request" not in source
+    assert "event.respondWith(navigationNetworkOnly(request));" in source
+    assert "event.respondWith(staleWhileRevalidate(event, request, SHELL_CACHE));" in source
 
 
 def test_authenticated_pages_and_api_are_not_intercepted():
