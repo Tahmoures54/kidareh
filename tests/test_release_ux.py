@@ -274,7 +274,7 @@ def test_service_worker_precaches_release_assets_and_versions_cache():
         assert asset in sw, asset
     assert "skipWaiting" in sw and "clients.claim" in sw
     assert "SKIP_WAITING" in sw
-    assert "staleWhileRevalidate" in sw and "networkFirst" in sw
+    assert "staleWhileRevalidate" in sw and "navigationNetworkOnly" in sw
 
 
 def test_pwa_update_toast_and_install_script_are_wired():
