@@ -1,10 +1,9 @@
 "use strict";
 
-const CACHE_VERSION = "v9";
+const CACHE_VERSION = "v10";
 const ASSETS_CACHE  = "kidareh-assets-v1";          // پایدار برای فونت/آیکون
 const SHELL_CACHE   = `kidareh-shell-${CACHE_VERSION}`;
-const RUNTIME_CACHE = `kidareh-runtime-${CACHE_VERSION}`;
-const KNOWN_CACHES  = [ASSETS_CACHE, SHELL_CACHE, RUNTIME_CACHE];
+const KNOWN_CACHES  = [ASSETS_CACHE, SHELL_CACHE];
 
 const PRECACHE_SHELL = [
   "/static/offline.html",
@@ -36,10 +35,7 @@ const PRECACHE_ASSETS = [
 
 const PRIVATE_PATH = /^\/(account|seller|admin|messages|support|monetization|saved|following|profile|settings)(\/|$)/;
 const API_PATH = /^\/api\//;
-const CATALOG_PATH = /^\/(search|stores)\/?$/;
-const PRODUCT_PATH = /^\/product\/[^/]+\/?$/;
-const STORE_PATH   = /^\/store\/[^/]+\/?$/;
-const RUNTIME_MAX_ENTRIES = 80;
+const SHELL_CACHE_MAX_ENTRIES = 80;
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
@@ -78,21 +74,17 @@ async function trimCache(cacheName, max) {
   await Promise.all(keys.slice(0, keys.length - max).map(k => cache.delete(k)));
 }
 
-async function networkFirst(request, cacheName) {
-  const cache = await caches.open(cacheName);
+// HTML pages are session-aware (they contain CSRF/session-specific markup).
+// The Cache API does not partition entries by Cookie, so caching navigations
+// can replay stale markup across login/logout or after a session rotates.
+// Always fetch navigations from the origin; use only the static offline shell
+// as a fallback. API and authenticated routes are never intercepted below.
+async function navigationNetworkOnly(request) {
   try {
-    const response = await fetch(request);
-    if (response.ok && response.type === "basic") {
-      try { await cache.put(request, response.clone()); } catch {}
-    }
-    return response;
+    return await fetch(request);
   } catch {
-    const cached = await cache.match(request);
-    if (cached) return cached;
-    if (request.mode === "navigate") {
-      const offline = await caches.match("/static/offline.html");
-      if (offline) return offline;
-    }
+    const offline = await caches.match("/static/offline.html");
+    if (offline) return offline;
     return new Response("ارتباط برقرار نشد.", {
       status: 503,
       headers: { "Content-Type": "text/plain; charset=utf-8" },
@@ -105,7 +97,7 @@ function staleWhileRevalidate(event, request, cacheName) {
   const network = cachePromise
     .then(cache => fetch(request).then(response => {
       if (response.ok && response.type === "basic") {
-        cache.put(request, response.clone()).then(() => trimCache(cacheName, RUNTIME_MAX_ENTRIES)).catch(() => {});
+        cache.put(request, response.clone()).then(() => trimCache(cacheName, SHELL_CACHE_MAX_ENTRIES)).catch(() => {});
       }
       return response;
     }))
@@ -118,11 +110,10 @@ function staleWhileRevalidate(event, request, cacheName) {
     }
     return network.then(res => {
       if (res) return res;
-      if (request.mode === "navigate") {
-        return caches.match("/static/offline.html").then(o =>
-          o || new Response("", { status: 503, headers: { "Content-Type": "text/plain" } }));
-      }
-      return new Response("", { status: 503, headers: { "Content-Type": "text/plain" } });
+      return new Response("", {
+        status: 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
+      });
     });
   });
 }
@@ -133,15 +124,13 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   if (PRIVATE_PATH.test(url.pathname) || API_PATH.test(url.pathname)) return;
 
-  if (request.mode === "navigate" && CATALOG_PATH.test(url.pathname)) {
-    event.respondWith(staleWhileRevalidate(event, request, RUNTIME_CACHE));
+  // Do not cache any HTML navigation: even public pages can contain a
+  // session-bound CSRF token and must be regenerated for the current cookie.
+  if (request.mode === "navigate") {
+    event.respondWith(navigationNetworkOnly(request));
     return;
   }
-  if (request.mode === "navigate" &&
-      (PRODUCT_PATH.test(url.pathname) || STORE_PATH.test(url.pathname) || url.pathname === "/")) {
-    event.respondWith(networkFirst(request, RUNTIME_CACHE));
-    return;
-  }
+
   if (url.pathname.startsWith("/static/icons/") || url.pathname.startsWith("/static/fonts/")) {
     event.respondWith(caches.open(ASSETS_CACHE).then(c => c.match(request)).then(r => r ||
       fetch(request).then(resp => {
@@ -152,10 +141,5 @@ self.addEventListener("fetch", event => {
   }
   if (url.pathname.startsWith("/static/")) {
     event.respondWith(staleWhileRevalidate(event, request, SHELL_CACHE));
-    return;
-  }
-  // catch-all: هر ناوبری باقی‌مانده (login, register, help, ...)
-  if (request.mode === "navigate") {
-    event.respondWith(networkFirst(request, RUNTIME_CACHE));
   }
 });
