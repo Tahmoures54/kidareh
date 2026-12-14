@@ -156,6 +156,35 @@
   );
 
   // ----- Banner purchase and live capacity -----
+  async function loadBannerPromotions() {
+    const target = document.querySelector("#storeBannerOwned");
+    if (!target) return;
+    target.setAttribute("aria-busy", "true");
+    try {
+      const response = await fetch("/api/monetization/status", {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "وضعیت بنرها دریافت نشد.");
+      const banners = (data.promotions || []).filter((item) => item.package_id === "store_banner_24h");
+      target.innerHTML = banners.length
+        ? banners.map((item) =>
+            '<div class="tag-owned-item"><div><strong>' +
+            safe(item.campaign_label || "بنر کی‌داره") +
+            '</strong><small>جایگاه ' + fmt(item.banner_slot_no) +
+            ' · پایان نمایش: ' +
+            new Date(item.ends_at).toLocaleString("fa-IR") +
+            '</small></div><span class="tag-active">فعال</span></div>'
+          ).join("")
+        : '<div class="empty-page-state">در حال حاضر بنر فعالی برای فروشگاهت وجود ندارد.</div>';
+      target.setAttribute("aria-busy", "false");
+    } catch (error) {
+      target.textContent = error.message || "وضعیت بنرها در دسترس نیست.";
+      target.setAttribute("aria-busy", "false");
+    }
+  }
+
   async function refreshBannerCapacity() {
     if (!bannerCapacity || !bannerButton) return;
     try {
@@ -226,4 +255,5 @@
   }
   load();
   refreshBannerCapacity();
+  loadBannerPromotions();
 })();
