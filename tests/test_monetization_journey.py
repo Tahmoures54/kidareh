@@ -334,3 +334,125 @@ def test_seller_without_a_store_cannot_buy_a_store_package(client, monkeypatch):
 
     assert response.status_code == 409
     assert response.get_json()["error"] == "store_required"
+
+# ---------------------------------------------------------------------------
+# capped 24-hour store banner inventory
+# ---------------------------------------------------------------------------
+def test_banner_order_reserves_a_slot_and_activates_after_verified_payment(
+    client, seller, monkeypatch
+):
+    import kidareh.routes.monetization as monetization
+
+    monkeypatch.setenv("ZIBAL_MERCHANT", "test-merchant")
+    gateway_calls = []
+
+    def gateway(url, payload):
+        gateway_calls.append((url, payload))
+        if url == monetization.ZIBAL_VERIFY_URL:
+            order_id = int(str(payload["trackId"]))
+            with client.application.app_context():
+                with get_connection() as db:
+                    order = db.execute(
+                        "SELECT id FROM monetization_orders WHERE gateway_code=?",
+                        (str(payload["trackId"]),),
+                    ).fetchone()
+            return {
+                "result": 201,
+                "amount": 190000,
+                "orderId": f"kidareh-{order['id']}",
+                "refNumber": "banner-ref",
+            }
+        return {"result": 100, "trackId": "8181"}
+
+    monkeypatch.setattr(monetization, "zibal_request", gateway)
+    response = _order(
+        client, package_id="store_banner_24h", campaign_key="spring"
+    )
+    assert response.status_code == 200
+    order_id = response.get_json()["order_id"]
+
+    with client.application.app_context():
+        with get_connection() as db:
+            order = db.execute(
+                "SELECT * FROM monetization_orders WHERE id=?", (order_id,)
+            ).fetchone()
+            occupied = db.execute(
+                "SELECT COUNT(*) FROM monetization_banner_slots WHERE expires_at>?",
+                (dt.datetime.now(dt.timezone.utc).isoformat(),),
+            ).fetchone()[0]
+    assert order["campaign_key"] == "spring"
+    assert order["banner_slot_no"] in range(1, 11)
+    assert occupied == 1
+
+    callback = client.get(
+        f"/monetization/callback?order_id={order_id}&trackId=8181&success=1"
+    )
+    assert callback.status_code == 302
+    assert "campaign=banner" in callback.headers["Location"]
+
+    with client.application.app_context():
+        with get_connection() as db:
+            paid = db.execute(
+                "SELECT status FROM monetization_orders WHERE id=?", (order_id,)
+            ).fetchone()
+            promotion = db.execute(
+                "SELECT * FROM store_promotions WHERE store_id=? AND package_id='store_banner_24h'",
+                (seller["store_id"],),
+            ).fetchone()
+            slot = db.execute(
+                "SELECT * FROM monetization_banner_slots WHERE order_id=?",
+                (order_id,),
+            ).fetchone()
+    assert paid["status"] == "paid"
+    assert promotion["campaign_key"] == "spring"
+    assert promotion["banner_slot_no"] == order["banner_slot_no"]
+    assert slot["expires_at"] > dt.datetime.now(dt.timezone.utc).isoformat()
+    assert len(gateway_calls) == 2
+
+
+def test_banner_capacity_full_blocks_payment_before_gateway(
+    client, seller, monkeypatch
+):
+    import kidareh.routes.monetization as monetization
+
+    monkeypatch.setenv("ZIBAL_MERCHANT", "test-merchant")
+    calls = []
+    monkeypatch.setattr(
+        monetization, "zibal_request",
+        lambda url, payload: calls.append((url, payload)) or {"result": 100, "trackId": "1"},
+    )
+    future = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=3)).isoformat()
+    with client.application.app_context():
+        with get_connection() as db:
+            for slot_no in range(1, 11):
+                db.execute(
+                    "UPDATE monetization_banner_slots SET order_id=?, expires_at=? WHERE slot_no=?",
+                    (1000 + slot_no, future, slot_no),
+                )
+
+    response = _order(
+        client, package_id="store_banner_24h", campaign_key="winter"
+    )
+    assert response.status_code == 409
+    assert response.get_json()["error"] == "banner_capacity_full"
+    assert calls == []
+
+
+def test_banner_purchase_requires_a_known_campaign(client, seller, monkeypatch):
+    monkeypatch.setenv("ZIBAL_MERCHANT", "test-merchant")
+    response = _order(
+        client, package_id="store_banner_24h", campaign_key="not-a-campaign"
+    )
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "invalid_campaign"
+
+
+def test_sales_center_is_the_single_seller_promotion_page(client, seller):
+    center = client.get("/seller/tags")
+    assert center.status_code == 200
+    assert "مرکز فروش کی‌داره" in center.get_data(as_text=True)
+    assert "کارت بنر ۲۴ ساعته کی‌داره" in center.get_data(as_text=True)
+
+    legacy = client.get("/monetization")
+    assert legacy.status_code == 302
+    assert legacy.headers["Location"].endswith("/seller/tags")
