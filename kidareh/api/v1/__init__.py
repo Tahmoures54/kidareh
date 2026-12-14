@@ -1,1 +1,0 @@
-"""Kidareh architecture package."""
