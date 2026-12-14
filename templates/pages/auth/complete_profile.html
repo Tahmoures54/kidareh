@@ -18,7 +18,7 @@
       <div class="auth-panel-header">
         <span class="auth-kicker">گام ۳ از ۴ · اطلاعات حساب</span>
         <h1 class="auth-step-title">اطلاعات حساب را کامل کنید</h1>
-        <p class="auth-subtitle">شماره همراه شما تأیید شده است. نوع حساب را انتخاب کنید.</p>
+        <p class="auth-subtitle">شماره همراه شما تأیید شده است. نوع حساب را انتخاب کنید. شهر بازار همان انتخاب صفحه اصلی است و نیازی به ثبت دوباره آن نیست.</p>
       </div>
       <form id="completeProfileForm" class="auth-form" novalidate>
         <label class="auth-label" for="profileName">نام و نام خانوادگی</label>
@@ -36,10 +36,6 @@
             </label>
           </div>
         </fieldset>
-        <div id="buyerCityPanel" hidden>
-          <label class="auth-label" for="profileCity">شهر محل سکونت</label>
-          <input class="auth-input" id="profileCity" name="city" type="text" maxlength="60" placeholder="نام شهر" list="iranCityOptions" data-iran-location autocomplete="off">
-        </div>
         <button class="button button-primary auth-submit" type="submit" id="completeProfileButton">ساخت حساب</button>
         <p class="auth-feedback" id="completeProfileFeedback" role="status" aria-live="polite"></p>
       </form>
