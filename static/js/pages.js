@@ -172,8 +172,8 @@
     const append=Boolean(options.append);
     const stateKey=container+"|stores";
     window.__kidarehPageState=window.__kidarehPageState||{};
-    const state=window.__kidarehPageState[stateKey]||{items:[],cursor:null,hasMore:false};
-    if(!append){ state.items=[]; state.cursor=null; state.hasMore=false; target.innerHTML='<div class="loading-card">در حال دریافت فروشگاه‌ها…</div>'; }
+    const state=window.__kidarehPageState[stateKey]||{items:[],cursor:null,cursorDistance:null,hasMore:false};
+    if(!append){ state.items=[]; state.cursor=null; state.cursorDistance=null; state.hasMore=false; target.innerHTML='<div class="loading-card">در حال دریافت فروشگاه‌ها…</div>'; }
     try {
       const qs=new URLSearchParams();
       if(query) qs.set("q",query);
@@ -183,19 +183,24 @@
         qs.set("lat", String(coords.lat));
         qs.set("lon", String(coords.lon));
         qs.set("radius_km", String(radius));
+        if(append && state.cursorDistance != null && state.cursor) {
+          qs.set("before_distance_km", String(state.cursorDistance));
+          qs.set("before_id", String(state.cursor));
+        }
       } else if(append && state.cursor) qs.set("before_id", String(state.cursor));
       const data=await api("/api/stores?"+qs.toString());
       const items=data.items||[];
       state.items=append?state.items.concat(items):items;
       state.hasMore=Boolean(data.has_more);
       state.cursor=data.next_before_id||(items.length?items[items.length-1].id:null);
+      state.cursorDistance=data.next_before_distance_km ?? null;
       window.__kidarehPageState[stateKey]=state;
       target.innerHTML=state.items.length?state.items.map(storeCard).join(""):'<div class="empty-page-state">فروشگاهی پیدا نشد. نام دیگری جست‌وجو کن.</div>';
       const count=document.querySelector("#pageResultsCount");if(count)count.textContent=fmt.format(state.items.length)+" فروشگاه";
       let more=document.querySelector("#pageLoadMoreStores");
       if(!more){ more=document.createElement("button"); more.id="pageLoadMoreStores"; more.type="button"; more.className="button button-outline"; more.style.margin="1rem auto"; more.textContent="نمایش فروشگاه‌های بیشتر"; target.insertAdjacentElement("afterend", more); }
-      more.onclick=()=>loadStores(container, query, {append:true, city});
-      more.style.display=(!coords && state.hasMore)?"block":"none";
+      more.onclick=()=>loadStores(container, query, {append:true, city, coords, radius});
+      more.style.display=state.hasMore?"block":"none";
       const nearbyStatus=document.querySelector("#storeNearbyStatus");
       if(nearbyStatus && coords) {
         nearbyStatus.textContent="مرتب‌شده از نزدیک‌ترین فروشگاه · شعاع "+fmt.format(data.radius_km||radius)+" کیلومتر";
