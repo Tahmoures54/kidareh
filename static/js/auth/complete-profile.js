@@ -6,7 +6,13 @@
   const feedback = document.querySelector("#completeProfileFeedback");
   const button = document.querySelector("#completeProfileButton");
   let busy = false;
-  function selectedRole() { return form.querySelector('input[name="role"]:checked')?.value || "seller"; }
+  function selectedRole() { return form.querySelector('input[name="role"]:checked')?.value || "buyer"; }
+  const requestedNext = Auth.safeNext(new URLSearchParams(location.search).get("next") || "");
+  const requestedPath = requestedNext.split(/[?#]/, 1)[0];
+  if (requestedPath === "/seller" || requestedPath.startsWith("/seller/") || requestedPath === "/monetization") {
+    const sellerChoice = form.querySelector('input[name="role"][value="seller"]');
+    if (sellerChoice) sellerChoice.checked = true;
+  }
   Auth.api("/api/auth/flow").then((state) => {
     if (state.state === "otp_pending") window.location.replace(Auth.nextUrl("/register/verify"));
     else if (state.state !== "profile_pending") window.location.replace("/register");
