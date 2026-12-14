@@ -215,6 +215,8 @@ def seller_tags_page():
     required = _registration_required()
     if required:
         return required
+    if current_user().get("role") != "seller":
+        return redirect("/account")
     from .monetization import TAG_PACKAGES
 
     return render_marketplace_page("pages/seller/tags.html", tag_packages=TAG_PACKAGES)
