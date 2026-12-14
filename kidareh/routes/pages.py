@@ -238,9 +238,6 @@ def account_page():
     required = _registration_required()
     if required:
         return required
-    user = current_user()
-    if user and user.get("role") == "seller":
-        return redirect("/seller")
     return render_marketplace_page("pages/account/profile.html")
 
 
