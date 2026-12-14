@@ -199,6 +199,7 @@
     const editForm = document.querySelector("#storeEditForm");
     const productForm = document.querySelector("#sellerProductForm");
     let storeId = null;
+    let productsAddedInSession = 0;
 
     try {
       const me = await api("/api/auth/me");
@@ -425,7 +426,7 @@
           const data = await response.json().catch(() => ({}));
           if (!response.ok)
             throw new Error(data.message || data.error || "ثبت کالا انجام نشد.");
-          notify("کالا ثبت شد؛ فروشگاهت آمادهٔ معرفی است 🎉");
+          productsAddedInSession += 1;
           productForm.reset();
           if (productForm.elements.city) productForm.elements.city.value = store?.city || "";
           const categorySelect = productForm.elements.category;
@@ -438,19 +439,15 @@
           }
           await loadSellerListings(storeId);
 
-          const dialog = document.getElementById("addProductDialog");
-          if (dialog && typeof dialog.close === "function") {
-            dialog.close();
-            dialog.dispatchEvent(
-              new CustomEvent("kidareh:product-created", { bubbles: true })
-            );
+          const feedback = document.querySelector("#sellerProductFeedback");
+          if (feedback) {
+            feedback.textContent =
+              "کالا با موفقیت ثبت شد. " +
+              fmt.format(productsAddedInSession) +
+              " کالا در این نوبت ثبت کرده‌ای؛ برای افزودن کالای بعدی عکس و مشخصاتش را وارد کن.";
           }
-          window.setTimeout(() => {
-            document.querySelector("#myProductsPanel")?.scrollIntoView({
-              behavior: "smooth",
-              block: "start",
-            });
-          }, 60);
+          notify("کالا ثبت شد؛ فرم برای ثبت کالای بعدی آماده است.");
+          productForm.querySelector('[name="title"]')?.focus();
         } catch (err) {
           notify(err.message);
         } finally {

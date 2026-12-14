@@ -182,7 +182,7 @@
   <div class="seller-dialog-header">
     <div>
       <h2 id="addProductDialogTitle">ثبت کالای جدید</h2>
-      <p>فقط نام و قیمت لازم است؛ بقیه اختیاری‌اند.</p>
+      <p>هر بار یک کالا ثبت کن؛ پس از ثبت، فرم برای کالای بعدی باز می‌ماند. فقط نام و قیمت لازم است.</p>
     </div>
     <button class="seller-dialog-close" type="button" aria-label="بستن" data-dialog-close>×</button>
   </div>
@@ -233,7 +233,7 @@
 
   <div class="seller-dialog-footer">
     <button class="button button-outline" type="button" data-dialog-close>انصراف</button>
-    <button class="button button-primary" type="submit" form="sellerProductForm" data-dialog-submit>ثبت کالا</button>
+    <button class="button button-primary" type="submit" form="sellerProductForm" data-dialog-submit>ثبت و افزودن کالای بعدی</button>
   </div>
 </dialog>
 
@@ -298,6 +298,6 @@
   referrerpolicy="no-referrer"
   defer
 ></script>
-<script src="{{ url_for('static', filename='js/seller.js') }}?v=20261214-mobile-capture" defer></script>
+<script src="{{ url_for('static', filename='js/seller.js') }}?v=20261214-quick-add" defer></script>
 <script src="{{ url_for('static', filename='js/seller-dashboard.js') }}?v=20261203-engagement-metrics" defer></script>
 {% endblock %}
