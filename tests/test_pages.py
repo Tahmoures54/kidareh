@@ -421,3 +421,30 @@ def test_search_page_prefills_city_from_saved_home_city_and_supports_scope_expan
     assert 'params.radius_km = String(selectedRadius())' in script
     assert 'id="pageNearbyRadius"' in template
     assert 'params.availability = availabilityInput.value' in script
+
+
+def test_public_store_and_product_pages_expose_social_share_metadata_and_actions(monkeypatch, tmp_path):
+    client = _setup(monkeypatch, tmp_path, "social-sharing.sqlite3")
+    _ensure_demo_data()
+    with app_module.get_connection() as connection:
+        listing = connection.execute("SELECT id FROM listings ORDER BY id LIMIT 1").fetchone()
+        store = connection.execute("SELECT id FROM stores ORDER BY id LIMIT 1").fetchone()
+    assert listing is not None and store is not None
+
+    product_html = client.get(f"/product/{listing['id']}").get_data(as_text=True)
+    store_html = client.get(f"/store/{store['id']}").get_data(as_text=True)
+    for html in (product_html, store_html):
+        assert 'property="og:title"' in html
+        assert 'property="og:description"' in html
+        assert 'property="og:image"' in html
+        assert 'name="twitter:image"' in html
+        assert 'rel="canonical"' in html
+    assert "ویترین فروشگاه" in store_html
+    assert 'id="shareStore"' in store_html
+    assert 'data-share-url="/product/' not in product_html  # product content is loaded from the public detail API
+    pages_script = _read_project_file("static", "js", "pages.js")
+    assert 'e.target.closest("[data-share-url]")' in pages_script
+    assert 'data-share-url="/product/' in pages_script
+    assert "navigator.share" in pages_script
+    assert "navigator.clipboard.writeText(url)" in pages_script
+    assert 'shareStore.dataset.shareTitle="ویترین "+s.name;' in pages_script
