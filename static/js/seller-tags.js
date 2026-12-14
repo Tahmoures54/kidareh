@@ -68,7 +68,10 @@
       if (!response.ok) throw new Error(data.message || "بارگذاری کالاها ممکن نشد.");
       items = data.items || [];
       const credits = data.tag_credits || {};
-      listingBox.innerHTML = items.length
+      const creditSummary = '<div class="tag-credit-summary"><strong>موجودی اعتبارها</strong><span>تخفیف‌دار: ' +
+        fmt(credits.listing_tag_discount) + '</span><span>حراج: ' + fmt(credits.listing_tag_sale) +
+        '</span><span>فروش ویژه: ' + fmt(credits.listing_tag_special) + '</span></div>';
+      listingBox.innerHTML = creditSummary + (items.length
         ? items.map((item) => {
             const active = item.active_tag
               ? '<span class="tag-active">تگ فعال: ' + safe(labels[item.active_tag] || "ویژه") +
@@ -84,7 +87,7 @@
               '</strong><small>' + safe(item.city) + ' · ' + fmt(item.price) +
               ' تومان</small></div><div class="tag-owned-actions">' + active + '</div></div>';
           }).join("")
-        : '<div class="empty-page-state">هنوز کالایی ثبت نکرده‌ای. <a href="/seller#addProductPanel">اولین کالا را رایگان ثبت کن ←</a></div>';
+        : '<div class="empty-page-state">هنوز کالایی ثبت نکرده‌ای. <a href="/seller#addProductPanel">اولین کالا را رایگان ثبت کن ←</a></div>');
       listingBox.setAttribute("aria-busy", "false");
     } catch (error) {
       renderListingsError(error.message || "بارگذاری کالاها ممکن نشد.");
@@ -246,7 +249,7 @@
     if (params.get("campaign") === "banner") {
       sayBanner("پرداخت تأیید شد؛ بنر فعال شد یا در صف انتظار قرار گرفت و پس از آزاد شدن جایگاه خودکار نمایش داده می‌شود.", "is-success");
     } else {
-      say("پرداخت تأیید شد؛ تگ کالا فعال شد.", "is-success");
+      say("پرداخت تأیید شد؛ اعتبار برچسب به موجودی شما اضافه شد. از بخش کالاهای من آن را اعمال کنید.", "is-success");
     }
   } else if (params.get("payment")) {
     const message = params.get("payment") === "queued"
