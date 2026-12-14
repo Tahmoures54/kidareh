@@ -500,7 +500,7 @@
           name: (form.elements.name?.value || "").trim(),
           role,
           city: role === "buyer"
-            ? (form.elements.city?.value || "").trim()
+            ? (localStorage.getItem("kidareh.marketCity") || "")
             : "",
         };
 
