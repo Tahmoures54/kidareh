@@ -399,8 +399,6 @@ def monetization_status():
 def sponsored_stores():
     city = request.args.get("city", "").strip()[:60]
     now = datetime.now(timezone.utc).isoformat()
-    promo_ids = ("market_story_1d", "market_story_7d", "homepage_banner_7d", "visibility_bundle_7d")
-    placeholders = ",".join("?" for _ in promo_ids)
     sql = """SELECT s.id, s.name, s.city, s.description, p.package_id, p.ends_at,
                     p.campaign_key, p.banner_slot_no,
                     (SELECT l.image_path FROM listings l
@@ -415,10 +413,10 @@ def sponsored_stores():
     sql += " ORDER BY p.banner_slot_no ASC, p.created_at DESC LIMIT 10"
     with get_connection() as db:
         rows = db.execute(sql, args).fetchall()
-    labels = {
-        "market_story_1d": "استوری بازار · تبلیغ",
-        "market_story_7d": "استوری بازار · تبلیغ",
-        "homepage_banner_7d": "بنر محلی · تبلیغ",
-        "visibility_bundle_7d": "معرفی ویژه · تبلیغ",
-    }
-    return jsonify({"items": [{**dict(row), "placement_label": labels.get(row["package_id"], "تبلیغ")} for row in rows]})
+    items = []
+    for row in rows[:BANNER_SLOT_LIMIT]:
+        item = dict(row)
+        item["placement_label"] = "تبلیغ"
+        item["campaign_label"] = BANNER_CAMPAIGNS.get(item.get("campaign_key"), "بنر کی‌داره")
+        items.append(item)
+    return jsonify({"items": items, "limit": BANNER_SLOT_LIMIT})
