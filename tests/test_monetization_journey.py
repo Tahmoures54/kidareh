@@ -600,12 +600,85 @@ def test_verified_tag_payment_grants_credit_with_30_day_expiry(client, seller, m
     response = _order(client, package_id="listing_tag_sale", quantity=2)
     assert response.status_code == 200
     order_id = response.get_json()["order_id"]
-    callback = client.get(f"/monetization/callback?order_id={order_id}&trackId=5252&success=1")
+    callback_url = f"/monetization/callback?order_id={order_id}&trackId=5252&success=1"
+    callback = client.get(callback_url)
     assert callback.status_code == 302
     assert "payment=success" in callback.headers["Location"]
+    # A repeated gateway redirect must remain a success without granting twice.
+    repeated = client.get(callback_url)
+    assert repeated.status_code == 302
+    assert "payment=success" in repeated.headers["Location"]
     with client.application.app_context():
         with get_connection() as db:
             lot = db.execute("SELECT quantity_remaining, expires_at FROM tag_credit_lots WHERE source_order_id=?", (order_id,)).fetchone()
+            purchases = db.execute("SELECT COUNT(*) FROM tag_credit_ledger WHERE order_id=? AND reason='purchase'", (order_id,)).fetchone()[0]
     assert lot["quantity_remaining"] == 2
+    assert purchases == 1
     remaining = dt.datetime.fromisoformat(lot["expires_at"]) - dt.datetime.now(dt.timezone.utc)
     assert dt.timedelta(days=29, hours=23) < remaining <= dt.timedelta(days=30, seconds=2)
+
+
+def test_buyer_cannot_use_seller_monetization_endpoints(client, monkeypatch):
+    import kidareh.routes.monetization as monetization
+
+    monkeypatch.setenv("ZIBAL_MERCHANT", "test-merchant")
+    gateway_calls = []
+    monkeypatch.setattr(monetization, "zibal_request", lambda *args: gateway_calls.append(args) or {"result": 100, "trackId": "7777"})
+    with client.application.app_context():
+        with get_connection() as db:
+            user_id = db.execute(
+                "INSERT INTO users (name, phone, password_hash, role, phone_verified_at)"
+                " VALUES ('خریدار', '09121113333', 'hash', 'buyer', ?)",
+                (VERIFIED_AT,),
+            ).lastrowid
+            store_id = db.execute(
+                "INSERT INTO stores (owner_id, name, city) VALUES (?, 'فروشگاه آزمایشی', 'تهران')",
+                (user_id,),
+            ).lastrowid
+            listing_id = db.execute(
+                "INSERT INTO listings (title, category, city, price, owner_id, store_id)"
+                " VALUES ('کالا', 'home', 'تهران', 1000, ?, ?)",
+                (user_id, store_id),
+            ).lastrowid
+            db.commit()
+    with client.session_transaction() as session:
+        session["csrf_token"] = CSRF_TOKEN
+        session["user_id"] = user_id
+
+    order = _order(client, package_id="blue_tick_30d")
+    apply = client.post(
+        "/api/listing-tags/apply",
+        headers={"X-CSRF-Token": CSRF_TOKEN},
+        json={"listing_id": listing_id, "package_id": "listing_tag_sale"},
+    )
+    status = client.get("/api/monetization/status")
+    assert order.status_code == 403
+    assert apply.status_code == 403
+    assert status.status_code == 403
+    assert gateway_calls == []
+
+
+def test_zibal_amount_mismatch_never_grants_tag_credits(client, seller, monkeypatch):
+    import kidareh.routes.monetization as monetization
+
+    monkeypatch.setenv("ZIBAL_MERCHANT", "test-merchant")
+    def gateway(url, payload):
+        if url == monetization.ZIBAL_VERIFY_URL:
+            with client.application.app_context():
+                with get_connection() as db:
+                    order = db.execute("SELECT id FROM monetization_orders WHERE gateway_code='6262'").fetchone()
+            return {"result": 201, "amount": 1, "orderId": f"kidareh-{order['id']}", "refNumber": "wrong-amount"}
+        return {"result": 100, "trackId": "6262"}
+
+    monkeypatch.setattr(monetization, "zibal_request", gateway)
+    response = _order(client, package_id="listing_tag_sale", quantity=1)
+    order_id = response.get_json()["order_id"]
+    callback = client.get(f"/monetization/callback?order_id={order_id}&trackId=6262&success=1")
+    assert callback.status_code == 302
+    assert "payment=unverified" in callback.headers["Location"]
+    with client.application.app_context():
+        with get_connection() as db:
+            order = db.execute("SELECT status FROM monetization_orders WHERE id=?", (order_id,)).fetchone()
+            credits = db.execute("SELECT COUNT(*) FROM tag_credit_lots WHERE source_order_id=?", (order_id,)).fetchone()[0]
+    assert order["status"] == "pending"
+    assert credits == 0
