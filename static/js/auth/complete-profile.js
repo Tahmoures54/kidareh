@@ -22,11 +22,8 @@
     busy = true; button.disabled = true; button.textContent = "در حال ساخت حساب…";
     try {
       const data = await Auth.api("complete-profile", payload);
-      if (data.user?.role === "seller") window.location.assign(Auth.nextUrl("/register/store"));
-      else {
-        const next = new URLSearchParams(location.search).get("next") || "";
-        window.location.assign(Auth.safeNext(next) || "/account");
-      }
+      const next = new URLSearchParams(location.search).get("next") || "";
+      await Auth.redirectForUser(data.user, next);
     } catch (error) { Auth.feedback(feedback, error.message, true); }
     finally { busy = false; button.disabled = false; button.textContent = "ساخت حساب"; }
   });
