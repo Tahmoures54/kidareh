@@ -45,6 +45,13 @@ BANNER_PACKAGE = next(package for package in PACKAGES if package["id"] == BANNER
 
 def _process_banner_queue(db, now: str) -> None:
     """Expire completed banners and promote paid queue entries into free slots."""
+    db.execute(
+        """UPDATE monetization_orders SET status='expired'
+           WHERE package_id=? AND status='active' AND id IN
+             (SELECT order_id FROM monetization_banner_slots
+              WHERE order_id IS NOT NULL AND expires_at<>'' AND expires_at<=?)""",
+        (BANNER_PACKAGE_ID, now),
+    )
     db.execute("UPDATE store_promotions SET status='expired' WHERE status='active' AND ends_at<=?", (now,))
     db.execute("UPDATE monetization_banner_slots SET order_id=NULL, expires_at='' WHERE expires_at<>'' AND expires_at<=?", (now,))
     free_slots = db.execute(
