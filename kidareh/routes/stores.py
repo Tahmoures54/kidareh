@@ -45,6 +45,7 @@ def list_stores():
     city = request.args.get("city", "").strip()[:60]
     page_size = min(100, max(1, request.args.get("limit", default=50, type=int) or 50))
     before_id = request.args.get("before_id", type=int)
+    before_distance_km = request.args.get("before_distance_km", type=float)
     near_lat = request.args.get("lat", type=float)
     near_lon = request.args.get("lon", type=float)
     nearby = near_lat is not None or near_lon is not None
@@ -119,14 +120,22 @@ def list_stores():
                 item["distance_km"] = round(distance, 2)
                 items.append(item)
         items.sort(key=lambda item: (item["distance_km"], item["id"]))
+        if before_distance_km is not None and before_id is not None and before_id > 0:
+            items = [
+                item for item in items
+                if (item["distance_km"], item["id"]) > (before_distance_km, before_id)
+            ]
+        has_more = len(items) > page_size
         page = items[:page_size]
+        last = page[-1] if has_more and page else None
         return jsonify({
             "items": page,
             "count": len(page),
             "nearby": True,
             "radius_km": radius_km,
-            "has_more": False,
-            "next_before_id": None,
+            "has_more": has_more,
+            "next_before_id": last["id"] if last else None,
+            "next_before_distance_km": last["distance_km"] if last else None,
             "results_limited": len(rows) >= min(500, max(150, page_size * 5)),
         })
 
