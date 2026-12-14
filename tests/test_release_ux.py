@@ -709,11 +709,15 @@ def test_shared_import_map_is_valid_json_on_rendered_pages(client):
 
 def test_buyer_registration_defaults_to_buyer_but_seller_intent_is_preserved():
     profile = read("templates/pages/auth/complete_profile.html")
+    legacy_profile = read("templates/pages/auth/register.html")
     script = read("static/js/auth/complete-profile.js")
+    legacy_script = read("static/js/auth-pages.js")
     assert 'name="role" value="buyer" checked' in profile
     assert 'name="role" value="seller">' in profile
     assert 'requestedPath === "/seller"' in script
     assert 'Auth.redirectForUser(data.user, next)' in script
+    assert 'id="buyerCity"' not in legacy_profile
+    assert 'localStorage.getItem("kidareh.marketCity")' in legacy_script
 
 
 def test_registration_defers_store_details_to_seller_onboarding(client):
