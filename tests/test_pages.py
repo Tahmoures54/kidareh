@@ -204,6 +204,21 @@ def test_seller_dashboard_has_storefront_first_layout_and_product_actions(monkey
     assert "min-height:48px" in compact
 
 
+def test_authenticated_users_are_redirected_away_from_login(monkeypatch, tmp_path):
+    client = _setup(monkeypatch, tmp_path, "login-role-redirect.sqlite3")
+    with app_module.get_connection() as connection:
+        buyer_id = connection.execute(
+            "INSERT INTO users (name, phone, password_hash, role) VALUES (?, ?, ?, ?)",
+            ("خریدار آزمایشی", "09129990003", "test-hash", "buyer"),
+        ).lastrowid
+        connection.commit()
+    with client.session_transaction() as session:
+        session["user_id"] = buyer_id
+    buyer_response = client.get("/login")
+    assert buyer_response.status_code == 302
+    assert buyer_response.headers["Location"].endswith("/account")
+
+
 def test_seller_account_route_redirects_to_business_center(monkeypatch, tmp_path):
     client = _setup(monkeypatch, tmp_path, "seller-account-route.sqlite3")
     _sign_in_test_seller(client)
