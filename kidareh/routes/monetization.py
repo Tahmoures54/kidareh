@@ -41,6 +41,7 @@ BANNER_CAMPAIGNS = {
     "black_friday": "بلک فرایدی",
     "festival": "جشنواره ویژه",
 }
+BANNER_PACKAGE = next(package for package in PACKAGES if package["id"] == BANNER_PACKAGE_ID)
 
 
 def _reserve_banner_slot(db, order_id: int, now: str) -> int | None:
