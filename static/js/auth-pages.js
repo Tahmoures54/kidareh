@@ -189,14 +189,11 @@
   function syncSellerDetails() {
     const isSeller = selectedRole() === "seller";
 
-    if (buyerDetails) {
-      buyerDetails.hidden = isSeller;
-    }
-
+    if (buyerDetails) buyerDetails.hidden = true;
     const buyerCity = form.elements.city;
     if (buyerCity) {
-      buyerCity.required = !isSeller;
-      buyerCity.disabled = isSeller;
+      buyerCity.required = false;
+      buyerCity.disabled = true;
     }
 
     const sellerDetails = document.querySelector("#sellerDetails");
