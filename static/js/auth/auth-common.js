@@ -17,6 +17,14 @@
     const destination = safeNext(params.get("next") || "");
     return path + (destination ? "?next=" + encodeURIComponent(destination) : "");
   }
+  function safeNextForUser(user, value) {
+    const destination = safeNext(value);
+    if (!destination) return "";
+    const pathname = destination.split(/[?#]/, 1)[0];
+    const sellerOnly = pathname === "/seller" || pathname.startsWith("/seller/")
+      || pathname === "/monetization";
+    return user?.role === "seller" || !sellerOnly ? destination : "";
+  }
   async function api(path, payload, options = {}) {
     const method = options.method || (payload === undefined ? "GET" : "POST");
     const headers = { Accept: "application/json", ...(options.headers || {}) };
