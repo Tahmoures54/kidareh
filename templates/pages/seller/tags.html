@@ -1,28 +1,26 @@
 {% extends "base.html" %}
-{% block title %}فروشگاه تگ کالاها | کی‌داره{% endblock %}
+{% block title %}مرکز فروش کی‌داره | تبلیغات و برچسب کالا{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/seller-tags.css') }}?v=20261114">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/seller-tags.css') }}?v=20261214">
 {% endblock %}
 
 {% block content %}
 <section class="tag-hero">
-  <span class="section-kicker"><span aria-hidden="true">🏷️</span> مدیریت برچسب‌های کی‌داره</span>
-  <h1>کالایت رایگان؛ تگش به انتخاب تو.</h1>
+  <span class="section-kicker"><span aria-hidden="true">🏷️</span> مرکز فروش کی‌داره</span>
+  <h1>کالایت را برجسته کن؛ فروشگاهت را بیشتر نشان بده.</h1>
   <p>
-    برای هر کالا می‌توانی یک تگ چشم‌گیر مثل «حراج»، «فروش ویژه» یا «تخفیف‌دار» انتخاب کنی.
-    تگ روی همان کالا نمایش داده می‌شود و بعد از مدت خریداری‌شده خودکار منقضی می‌شود.
+    از همین‌جا برای کالاها برچسب بخر یا فروشگاهت را در بنرهای چرخشی و جشنواره‌های کی‌داره معرفی کن. انتشار کالا و داشتن فروشگاه همچنان رایگان است.
   </p>
   <div class="tag-hero-actions">
     <a class="button button-outline" href="/seller">بازگشت به فروشگاه من</a>
-    <a class="button button-ghost" href="#tagPackages">مشاهده تگ‌ها ↓</a>
+    <a class="button button-ghost" href="#bannerPackages">خرید بنر ۲۴ ساعته ↓</a>
   </div>
 </section>
 
 <nav class="seller-subnav" aria-label="بخش‌های پنل فروشنده">
   <a href="/seller">فروشگاه من</a>
-  <a href="/seller/tags" aria-current="page">تگ کالاها</a>
-  <a href="/monetization">تبلیغات و نشان</a>
+  <a href="/seller/tags" aria-current="page">مرکز فروش</a>
 </nav>
 
 <noscript>
@@ -126,6 +124,34 @@
   {% endfor %}
 </section>
 
+<section class="tag-banner-purchase" id="bannerPackages" aria-labelledby="bannerPurchaseTitle">
+  <div class="tag-banner-heading">
+    <div>
+      <span class="section-kicker">🖼️ جایگاه تبلیغاتی محدود</span>
+      <h2 id="bannerPurchaseTitle">کارت بنر ۲۴ ساعته کی‌داره</h2>
+      <p>پس از پرداخت موفق، کارت فروشگاهت خودکار وارد چرخه بنرهای کی‌داره می‌شود. فقط ۱۰ جایگاه فعال وجود دارد.</p>
+    </div>
+    <div class="tag-banner-price">{{ "{:,}".format(banner_package.price) }} <small>تومان / ۲۴ ساعت</small></div>
+  </div>
+  <div class="tag-banner-controls">
+    <label class="tag-select" for="bannerCampaignSelect">
+      محل نمایش یا جشنواره
+      <select id="bannerCampaignSelect">
+        {% for key, label in banner_campaigns.items() %}
+        <option value="{{ key }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="tag-banner-capacity" id="bannerCapacity" role="status" aria-live="polite">در حال بررسی ظرفیت بنرها…</div>
+    <button class="button button-primary tag-buy-button" id="storeBannerBuyButton" type="button" data-package="{{ banner_package.id }}">
+      خرید و فعال‌سازی خودکار
+    </button>
+  </div>
+  <p class="tag-banner-note">مدت نمایش از زمان تأیید پرداخت محاسبه می‌شود. اگر ظرفیت تکمیل باشد، پیش از رفتن به درگاه امکان خرید بسته نمی‌دهیم.</p>
+</section>
+
+<p id="bannerBuyStatus" class="tag-buy-status" role="status" aria-live="polite"></p>
+
 <p id="tagBuyStatus" class="tag-buy-status" role="status" aria-live="polite"></p>
 
 <section class="tag-owned-panel page-panel">
@@ -143,5 +169,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/seller-tags.js') }}?v=20261114" defer></script>
+<script src="{{ url_for('static', filename='js/seller-tags.js') }}?v=20261214" defer></script>
 {% endblock %}
