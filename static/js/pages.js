@@ -373,7 +373,7 @@
   }
   async function initProductDetail(){
     try{const data=await api("/api/listings/"+page.productId);const p=data.item;
-      document.querySelector("#productTitle").textContent=p.title;
+      document.querySelector("#productTitle").textContent=p.title;const storyButton=document.querySelector("#productDetail [data-story-card]");if(storyButton){storyButton.dataset.storyTitle=p.title;storyButton.dataset.storyPrice=Number(p.price)>0?fmt.format(p.price)+" تومان":"قیمت توافقی";storyButton.dataset.storyCity=p.city||"";storyButton.dataset.storyImage=p.image_path||"";storyButton.dataset.storyUrl="/product/"+p.id;}
       const price=Number(p.price)>0?fmt.format(p.price)+" تومان":"قیمت توافقی";
       const art=p.image_path?'<img src="'+escapeHTML(p.image_path)+'" alt="'+escapeHTML(p.title)+'">':escapeHTML(p.emoji||"🛍️");
       const paidTag = p.paid_tag ? '<span class="paid-listing-tag tag-' + escapeHTML(p.paid_tag.type) + '">' + escapeHTML(p.paid_tag.label) + '</span> ' : '';
