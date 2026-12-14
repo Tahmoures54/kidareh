@@ -155,6 +155,9 @@
           render();
         }, 5000);
       }
+      // Refresh the public banner inventory; this also promotes paid FIFO orders.
+      if (window.__kidarehBannerRefreshTimer) window.clearInterval(window.__kidarehBannerRefreshTimer);
+      window.__kidarehBannerRefreshTimer = window.setInterval(() => loadStoreBanner(city), 60000);
     } catch (_) {
       shell.hidden = true;
     }
