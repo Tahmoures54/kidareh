@@ -230,7 +230,7 @@ def test_customer_account_shortcuts_show_live_activity_counts():
     assert '"/api/conversations"' in pages_js
     assert "Promise.allSettled" in pages_js
     assert "loadAccountActivityCounts();" in pages_js
-    assert "20261203-account-activity" in base
+    assert '"kidareh-pages"' in base
 
 
 # ---------- PWA manifest / icons / shortcuts ----------
