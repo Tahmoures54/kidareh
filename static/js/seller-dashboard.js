@@ -71,11 +71,6 @@
       });
     });
 
-    // seller.js dispatches this after a successful product creation
-    addDialog?.addEventListener("kidareh:product-created", () => {
-      if (addDialog.open) addDialog.close();
-    });
-
     // Deep-link compatibility
     if (location.hash === "#addProductPanel") {
       window.setTimeout(() => {
