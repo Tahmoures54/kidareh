@@ -176,9 +176,8 @@
         new Date(item.ends_at).toLocaleString("fa-IR") +
         '</small></div><span class="tag-active">فعال</span></div>').join("");
       const queueHtml = queue.map((item, index) =>
-        '<div class="tag-owned-item"><div><strong>' + safe("سفارش بنر " + (index + 1)) +
-        '</strong><small>در صف انتظار · ' + safe(item.campaign_key || "کمپین عمومی") +
-        '</small></div><span class="tag-active">پرداخت‌شده</span></div>').join("");
+        '<div class="tag-owned-item"><div><strong>' + safe(item.campaign_label || "سفارش بنر") +
+        '</strong><small>نوبت ' + fmt(item.queue_position || index + 1) + ' · در صف انتظار</small></div><span class="tag-active">پرداخت‌شده</span></div>').join("");
       target.innerHTML = activeHtml + queueHtml ||
         '<div class="empty-page-state">در حال حاضر بنر فعال یا سفارش در صف انتظار نداری.</div>';
       target.setAttribute("aria-busy", "false");
