@@ -391,8 +391,19 @@ def monetization_status():
     now = datetime.now(timezone.utc).isoformat()
     with get_connection() as db:
         store = db.execute("SELECT id, badge_until FROM stores WHERE owner_id=?", (user["id"],)).fetchone()
-        promos = db.execute("SELECT package_id, ends_at FROM store_promotions WHERE user_id=? AND status='active' AND ends_at>? ORDER BY ends_at DESC", (user["id"], now)).fetchall()
-    return jsonify({"store": dict(store) if store else None, "promotions": [dict(p) for p in promos]})
+        promos = db.execute(
+            """SELECT package_id, campaign_key, banner_slot_no, starts_at, ends_at
+               FROM store_promotions
+               WHERE user_id=? AND status='active' AND ends_at>? ORDER BY ends_at DESC""",
+            (user["id"], now),
+        ).fetchall()
+    return jsonify({
+        "store": dict(store) if store else None,
+        "promotions": [
+            {**dict(p), "campaign_label": BANNER_CAMPAIGNS.get(p["campaign_key"], "")}
+            for p in promos
+        ],
+    })
 
 
 @bp.get("/api/monetization/sponsored")
