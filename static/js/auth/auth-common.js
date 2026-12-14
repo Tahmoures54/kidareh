@@ -64,5 +64,5 @@
     }
     window.location.assign(destination || "/account");
   }
-  window.KidarehAuth = Object.freeze({ api, digits, feedback, nextUrl, safeNext, redirectForUser });
+  window.KidarehAuth = Object.freeze({ api, digits, feedback, nextUrl, safeNext, safeNextForUser, redirectForUser });
 })();
