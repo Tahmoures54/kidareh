@@ -288,11 +288,18 @@ def payment_callback():
     success = request.args.get("success")
     status = request.args.get("status")
     if success == "0" or status == "3":
-        if order_id:
+        # A cancellation query must match the order's gateway track ID; never
+        # let an unauthenticated arbitrary order_id release another seller's slot.
+        if order_id and track_id and track_id.isdigit():
             now_cancelled = datetime.now(timezone.utc).isoformat()
             with get_connection() as db:
-                db.execute("UPDATE monetization_orders SET status='cancelled' WHERE id=? AND status='pending'", (order_id,))
-                _release_banner_slot(db, order_id, now_cancelled)
+                matching = db.execute(
+                    "SELECT id FROM monetization_orders WHERE id=? AND status='pending' AND gateway_code=?",
+                    (order_id, track_id),
+                ).fetchone()
+                if matching:
+                    db.execute("UPDATE monetization_orders SET status='cancelled' WHERE id=?", (order_id,))
+                    _release_banner_slot(db, order_id, now_cancelled)
         return redirect(url_for("pages.monetization_page", payment="cancelled"))
     if not order_id or not track_id or not track_id.isdigit():
         return redirect(url_for("pages.monetization_page", payment="unverified"))
