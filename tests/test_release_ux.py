@@ -712,9 +712,10 @@ def test_registration_defers_store_details_to_seller_onboarding(client):
     assert 'window.location.assign(Auth.nextUrl("/register/profile"))' in verify_script
 
     profile_template = read("templates/pages/auth/complete_profile.html")
-    assert 'id="profileCity"' in profile_template
+    assert 'id="profileCity"' not in profile_template
+    assert 'name="city"' not in profile_template
     assert 'name="role"' in profile_template
-    assert 'data-iran-location' in profile_template
+    assert "شهر بازار همان انتخاب صفحه اصلی است" in profile_template
 
     store_template = read("templates/pages/auth/create_store.html")
     assert 'id="createStoreForm"' in store_template
