@@ -70,7 +70,7 @@
     const price = Number(item.price)>0 ? fmt.format(item.price)+" تومان" : "قیمت توافقی";
     const art = item.image_path ? '<img src="'+escapeHTML(item.image_path)+'" alt="'+escapeHTML(item.title)+'" loading="lazy">' : '<span>'+escapeHTML(item.emoji||"🛍️")+'</span>';
     const paidTag = item.paid_tag ? '<span class="paid-listing-tag tag-' + escapeHTML(item.paid_tag.type) + '">' + escapeHTML(item.paid_tag.label) + '</span>' : '';
-    return '<article class="page-listing-card"><a class="page-listing-art" href="/product/'+item.id+'" aria-label="'+escapeHTML(item.title)+'">'+art+paidTag+'</a><div class="page-listing-body"><div class="page-listing-meta"><span>'+escapeHTML(item.city)+'</span><span>·</span><span>'+escapeHTML(item.category_name||item.category_name||categoryNames[item.category]||"کالا")+'</span></div>'+availabilityHTML(item)+'<h3>'+escapeHTML(item.title)+'</h3><p>'+escapeHTML(item.description||"برای اطلاعات بیشتر، جزئیات کالا را ببین.")+'</p><div class="page-listing-footer"><strong>'+price+'</strong><a href="/product/'+item.id+'">جزئیات ←</a>'+(item.latitude!=null&&item.longitude!=null?'<a class="nav-btn nav-btn-compact" target="_blank" rel="noopener noreferrer" href="https://nshn.ir?destination='+encodeURIComponent(item.latitude)+','+encodeURIComponent(item.longitude)+'&vehicle=d" title="مسیریابی با نشان">مسیریابی</a>':'')+'<button type="button" data-save="'+item.id+'">♡ ذخیره</button><button class="button button-outline share-button" type="button" data-share-url="/product/'+item.id+'" data-share-title="کالای '+escapeHTML(item.title)+'" aria-label="اشتراک‌گذاری کالا" title="اشتراک‌گذاری کالا">↗</button><button type="button" data-report-listing="'+item.id+'">گزارش</button></div></div></article>';
+    return '<article class="page-listing-card"><a class="page-listing-art" href="/product/'+item.id+'" aria-label="'+escapeHTML(item.title)+'">'+art+paidTag+'</a><div class="page-listing-body"><div class="page-listing-meta"><span>'+escapeHTML(item.city)+'</span><span>·</span><span>'+escapeHTML(item.category_name||item.category_name||categoryNames[item.category]||"کالا")+'</span></div>'+availabilityHTML(item)+'<h3>'+escapeHTML(item.title)+'</h3><p>'+escapeHTML(item.description||"برای اطلاعات بیشتر، جزئیات کالا را ببین.")+'</p><div class="page-listing-footer"><strong>'+price+'</strong><a href="/product/'+item.id+'">جزئیات ←</a>'+(item.latitude!=null&&item.longitude!=null?'<a class="nav-btn nav-btn-compact" target="_blank" rel="noopener noreferrer" href="https://nshn.ir?destination='+encodeURIComponent(item.latitude)+','+encodeURIComponent(item.longitude)+'&vehicle=d" title="مسیریابی با نشان">مسیریابی</a>':'')+'<button type="button" data-save="'+item.id+'">♡ ذخیره</button><button class="button button-outline share-button" type="button" data-share-url="/product/'+item.id+'" data-share-title="کالای '+escapeHTML(item.title)+'" aria-label="اشتراک‌گذاری کالا" title="اشتراک‌گذاری کالا">↗</button><button type="button" class="story-share-button" data-story-card data-story-title="'+escapeHTML(item.title)+'" data-story-price="'+escapeHTML(price)+'" data-story-city="'+escapeHTML(item.city||"")+'" data-story-image="'+escapeHTML(item.image_path||"")+'" data-story-url="/product/'+item.id+'">پوستر استوری</button><button type="button" data-report-listing="'+item.id+'">گزارش</button></div></div></article>';
   }
   function storeCard(store){
     const badge = store.blue_tick_active ? '<span class="store-paid-badge" title="نشان تبلیغاتی زمان‌دار؛ نه تأیید هویت">✓ تیک آبی</span>' : '';
@@ -364,7 +364,7 @@
           document.querySelector("#copyStoreAddress")?.addEventListener("click", async () => { try { await navigator.clipboard.writeText(s.address); notify("آدرس کپی شد."); } catch { notify("کپی پشتیبانی نشد."); } });
         } else navHost.innerHTML = "";
       }
-      const shareStore=document.querySelector("#shareStore");if(shareStore){shareStore.dataset.shareUrl="/store/"+s.id;shareStore.dataset.shareTitle="ویترین "+s.name;}
+      const shareStore=document.querySelector("#shareStore");if(shareStore){shareStore.dataset.shareUrl="/store/"+s.id;shareStore.dataset.shareTitle="ویترین "+s.name;}const storyStore=document.querySelector("#storyStore");if(storyStore){const first=(data.items||[]).find(item=>item.image_path)||((data.items||[])[0]||{});storyStore.dataset.storyTitle=s.name;storyStore.dataset.storyCity=s.city||"";storyStore.dataset.storyImage=first.image_path||"";storyStore.dataset.storyUrl="/store/"+s.id;}
       const follow=document.querySelector("#followStore");follow.textContent=data.following?"✓ دنبال می‌کنی":"♡ دنبال‌کردن فروشگاه";
       follow.addEventListener("click",async()=>{try{const me=await api("/api/auth/me");if(!me.user){notify("برای دنبال‌کردن فروشگاه ابتدا وارد حساب شو.");location.href="/login";return;}const result=await api("/api/stores/"+page.storeId+"/follow",{method:"POST"});follow.textContent=result.following?"✓ دنبال می‌کنی":"♡ دنبال‌کردن فروشگاه";document.querySelector("#storeMeta").textContent=s.city+" · "+fmt.format(s.product_count||0)+" کالا · "+fmt.format(result.follower_count||0)+" دنبال‌کننده";notify(result.following?"فروشگاه به دنبال‌شده‌ها اضافه شد.":"فروشگاه از دنبال‌شده‌ها برداشته شد.");}catch(e){notify(e.message)}});
       const target=document.querySelector("#pageListings");target.innerHTML=(data.items||[]).length?data.items.map(productCard).join(""):'<div class="empty-page-state">این فروشگاه هنوز محصولی ثبت نکرده است.</div>';
@@ -373,12 +373,12 @@
   }
   async function initProductDetail(){
     try{const data=await api("/api/listings/"+page.productId);const p=data.item;
-      document.querySelector("#productTitle").textContent=p.title;
+      document.querySelector("#productTitle").textContent=p.title;const storyButton=document.querySelector("#productDetail [data-story-card]");if(storyButton){storyButton.dataset.storyTitle=p.title;storyButton.dataset.storyPrice=Number(p.price)>0?fmt.format(p.price)+" تومان":"قیمت توافقی";storyButton.dataset.storyCity=p.city||"";storyButton.dataset.storyImage=p.image_path||"";storyButton.dataset.storyUrl="/product/"+p.id;}
       const price=Number(p.price)>0?fmt.format(p.price)+" تومان":"قیمت توافقی";
       const art=p.image_path?'<img src="'+escapeHTML(p.image_path)+'" alt="'+escapeHTML(p.title)+'">':escapeHTML(p.emoji||"🛍️");
       const paidTag = p.paid_tag ? '<span class="paid-listing-tag tag-' + escapeHTML(p.paid_tag.type) + '">' + escapeHTML(p.paid_tag.label) + '</span> ' : '';
       const navBlock = navigateButtonsHTML(p.latitude, p.longitude, {label: "مسیریابی به محل کالا / فروشگاه"});
-      document.querySelector("#productDetail").innerHTML='<div class="product-detail-art">'+art+'</div><div class="product-detail-copy"><div class="page-listing-meta">'+escapeHTML(p.city)+' · '+escapeHTML(p.category_name||p.category_name||categoryNames[p.category]||"کالا") + '</div>'+availabilityHTML(p)+'<div>' + paidTag + '</div><h2>'+escapeHTML(p.title)+'</h2><strong class="product-detail-price">'+price+'</strong><p>'+escapeHTML(p.description||"توضیحی برای این کالا ثبت نشده است.")+'</p><div class="account-actions"><button id="productSave" class="button button-primary" type="button">♡ ذخیره کالا</button><button class="share-button" type="button" data-share-url="/product/'+p.id+'" data-share-title="کالای '+escapeHTML(p.title)+'">↗ اشتراک‌گذاری کالا</button>'+(p.store_id?'<a class="button button-outline" href="/store/'+p.store_id+'">مشاهده فروشگاه</a>':'')+'</div>'+(p.seller_phone?'<div class="product-contact-before-visit"><p>برای اینکه بی‌دلیل به فروشگاه نروی، پیش از حرکت موجودی و قیمت نهایی را تأیید کن.</p><div class="account-actions"><a class="button button-primary" href="tel:'+escapeHTML(p.seller_phone)+'">تماس و تأیید موجودی</a><a class="button button-outline" target="_blank" rel="noopener noreferrer" href="https://wa.me/98'+encodeURIComponent(p.seller_phone.replace(/^0/, ""))+'">پیام واتساپ</a></div></div>':'<p class="muted-copy">برای اطمینان از موجودی و قیمت، از راه اطلاعات تماس فروشگاه هماهنگ کن.</p>')+navBlock+'</div>';
+      document.querySelector("#productDetail").innerHTML='<div class="product-detail-art">'+art+'</div><div class="product-detail-copy"><div class="page-listing-meta">'+escapeHTML(p.city)+' · '+escapeHTML(p.category_name||p.category_name||categoryNames[p.category]||"کالا") + '</div>'+availabilityHTML(p)+'<div>' + paidTag + '</div><h2>'+escapeHTML(p.title)+'</h2><strong class="product-detail-price">'+price+'</strong><p>'+escapeHTML(p.description||"توضیحی برای این کالا ثبت نشده است.")+'</p><div class="account-actions"><button id="productSave" class="button button-primary" type="button">♡ ذخیره کالا</button><button class="button button-outline" type="button" data-story-card data-story-title="" data-story-price="" data-story-city="" data-story-image="" data-story-url="">پوستر استوری</button><button class="share-button" type="button" data-share-url="/product/'+p.id+'" data-share-title="کالای '+escapeHTML(p.title)+'">↗ اشتراک‌گذاری کالا</button>'+(p.store_id?'<a class="button button-outline" href="/store/'+p.store_id+'">مشاهده فروشگاه</a>':'')+'</div>'+(p.seller_phone?'<div class="product-contact-before-visit"><p>برای اینکه بی‌دلیل به فروشگاه نروی، پیش از حرکت موجودی و قیمت نهایی را تأیید کن.</p><div class="account-actions"><a class="button button-primary" href="tel:'+escapeHTML(p.seller_phone)+'">تماس و تأیید موجودی</a><a class="button button-outline" target="_blank" rel="noopener noreferrer" href="https://wa.me/98'+encodeURIComponent(p.seller_phone.replace(/^0/, ""))+'">پیام واتساپ</a></div></div>':'<p class="muted-copy">برای اطمینان از موجودی و قیمت، از راه اطلاعات تماس فروشگاه هماهنگ کن.</p>')+navBlock+'</div>';
       document.querySelector("#productSave").addEventListener("click",()=>saveProduct(p.id));
     }catch(e){document.querySelector("#productDetail").innerHTML='<div class="empty-page-state">این کالا پیدا نشد یا حذف شده است.</div>';}
   }
@@ -457,6 +457,34 @@
       }
     }catch(e){if(status)status.textContent="وضعیت حساب در دسترس نیست؛ صفحه را تازه‌سازی کنید.";}
   }
+  async function makeStoryCard(button) {
+    const title=button.dataset.storyTitle||"کالای فروشگاه",price=button.dataset.storyPrice||"قیمت توافقی";
+    const city=button.dataset.storyCity||"",imagePath=button.dataset.storyImage||"";
+    const url=new URL(button.dataset.storyUrl||"/",window.location.origin).href;
+    const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1920;
+    const ctx=canvas.getContext("2d");if(!ctx)throw new Error("ساخت تصویر در این مرورگر پشتیبانی نمی‌شود.");
+    const gradient=ctx.createLinearGradient(0,0,1080,1920);
+    gradient.addColorStop(0,"#083344");gradient.addColorStop(.55,"#0E7490");gradient.addColorStop(1,"#164E63");
+    ctx.fillStyle=gradient;ctx.fillRect(0,0,1080,1920);
+    ctx.fillStyle="rgba(255,255,255,.08)";ctx.beginPath();ctx.arc(950,210,300,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#CFFAFE";ctx.textAlign="right";ctx.direction="rtl";ctx.font="700 48px Vazirmatn,sans-serif";ctx.fillText("کی‌داره | بازار محلی",930,130);
+    ctx.fillStyle="#FFFFFF";ctx.font="700 66px Vazirmatn,sans-serif";
+    const words=title.split(/\s+/);let line="",lines=[];
+    for(const word of words){const candidate=line?line+" "+word:word;if(ctx.measureText(candidate).width>850&&line){lines.push(line);line=word;}else line=candidate;}
+    if(line)lines.push(line);lines.slice(0,3).forEach((value,index)=>ctx.fillText(value,930,280+index*88));
+    const box={x:90,y:570,w:900,h:790};ctx.fillStyle="#FFFFFF";ctx.beginPath();ctx.roundRect(box.x,box.y,box.w,box.h,42);ctx.fill();
+    if(imagePath){try{const img=new Image();img.src=new URL(imagePath,window.location.origin).href;await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});const scale=Math.max(box.w/img.width,box.h/img.height),sw=box.w/scale,sh=box.h/scale;ctx.save();ctx.beginPath();ctx.roundRect(box.x,box.y,box.w,box.h,42);ctx.clip();ctx.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,box.x,box.y,box.w,box.h);ctx.restore();}catch{ctx.fillStyle="#ECFEFF";ctx.beginPath();ctx.roundRect(box.x+8,box.y+8,box.w-16,box.h-16,36);ctx.fill();ctx.fillStyle="#0E7490";ctx.font="700 150px sans-serif";ctx.textAlign="center";ctx.fillText("🛍️",540,1020);}}
+    else{ctx.fillStyle="#ECFEFF";ctx.beginPath();ctx.roundRect(box.x+8,box.y+8,box.w-16,box.h-16,36);ctx.fill();ctx.fillStyle="#0E7490";ctx.font="700 150px sans-serif";ctx.textAlign="center";ctx.fillText("🛍️",540,1020);}
+    ctx.textAlign="right";ctx.direction="rtl";ctx.fillStyle="#FFFFFF";ctx.font="700 64px Vazirmatn,sans-serif";ctx.fillText(price,930,1480);
+    if(city){ctx.fillStyle="#CFFAFE";ctx.font="500 40px Vazirmatn,sans-serif";ctx.fillText(city,930,1560);}
+    ctx.fillStyle="#FFFFFF";ctx.beginPath();ctx.roundRect(90,1650,900,130,30);ctx.fill();ctx.fillStyle="#0E7490";ctx.textAlign="center";ctx.font="700 48px Vazirmatn,sans-serif";ctx.fillText("مشاهده کالا و خرید حضوری",540,1732);
+    ctx.fillStyle="#CFFAFE";ctx.font="500 30px Vazirmatn,sans-serif";ctx.fillText("kidareh.ir",540,1850);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));if(!blob)throw new Error("ساخت تصویر انجام نشد؛ دوباره تلاش کنید.");
+    const file=new File([blob],"kidareh-story.png",{type:"image/png"});
+    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:title+" | کی‌داره",text:"این کالا را در کی‌داره ببینید: "+url});return;}
+    const objectUrl=URL.createObjectURL(blob),link=document.createElement("a");link.href=objectUrl;link.download="kidareh-story.png";document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);
+    notify("پوستر استوری ذخیره شد؛ حالا می‌توانی آن را در واتساپ یا شبکه اجتماعی منتشر کنی.");
+  }
   async function sharePublicPage(button) {
     const path = button.dataset.shareUrl;
     if (!path) return;
@@ -484,6 +512,8 @@
   }
 
   document.addEventListener("click", async (e) => {
+    const storyBtn=e.target.closest("[data-story-card]");
+    if(storyBtn){e.preventDefault();const label=storyBtn.textContent;storyBtn.disabled=true;storyBtn.textContent="در حال ساخت…";try{await makeStoryCard(storyBtn);}catch(error){if(!error||error.name!=="AbortError")notify(error.message||"ساخت پوستر انجام نشد.");}finally{storyBtn.disabled=false;storyBtn.textContent=label;}return;}
     const shareBtn = e.target.closest("[data-share-url]");
     if (shareBtn) {
       e.preventDefault();

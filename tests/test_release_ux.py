@@ -230,7 +230,7 @@ def test_customer_account_shortcuts_show_live_activity_counts():
     assert '"/api/conversations"' in pages_js
     assert "Promise.allSettled" in pages_js
     assert "loadAccountActivityCounts();" in pages_js
-    assert "20261203-account-activity" in base
+    assert '"kidareh-pages"' in base
 
 
 # ---------- PWA manifest / icons / shortcuts ----------
@@ -754,3 +754,21 @@ def test_homepage_search_is_prominent_and_precedes_category_discovery():
     html = read("templates/index.html")
     assert html.index('class="home-search-wrap"') < html.index('id="homeCategoryStories"')
     assert 'action="/search" method="get"' in html
+
+
+
+def test_product_and_store_pages_offer_vertical_story_poster_creation():
+    pages_script = read("static/js/pages.js")
+    product_template = read("templates/pages/products/detail.html")
+    store_template = read("templates/pages/stores/detail.html")
+    base_template = read("templates/base.html")
+    assert 'data-story-card' in pages_script
+    assert "data-story-url" in pages_script
+    assert 'canvas.width=1080;canvas.height=1920' in pages_script
+    assert 'canvas.toBlob(resolve,"image/png")' in pages_script
+    assert 'navigator.canShare({files:[file]})' in pages_script
+    assert 'link.download="kidareh-story.png"' in pages_script
+    assert "پوستر استوری" in pages_script
+    assert 'id="storyStore"' in store_template
+    assert "data-story-card" in store_template
+    assert "20261214-story-posters" in base_template
