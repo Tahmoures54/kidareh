@@ -66,14 +66,15 @@ def stores_page():
 def store_page(store_id: int):
     with get_connection() as connection:
         store = connection.execute(
-            "SELECT name, city, description, address FROM stores WHERE id = ?", (store_id,)
+            "SELECT name, city, description, address, (SELECT image_path FROM listings WHERE store_id = stores.id AND image_path IS NOT NULL AND image_path <> '' ORDER BY id DESC LIMIT 1) AS share_image FROM stores WHERE id = ?", (store_id,)
         ).fetchone()
     meta_title = f"{store['name']} | فروشگاه کی‌داره" if store else "فروشگاه محلی | کی‌داره"
     meta_description = (
-        f"فروشگاه {store['name']} در {store['city']}؛ {store['description']}".strip("؛ ")
+        f"ویترین فروشگاه {store['name']} در {store['city']}؛ کالاها را ببینید و برای خرید حضوری هماهنگ کنید."
         if store
         else "کالاهای فروشگاه‌ها را در کی‌داره ببینید."
     )
+    meta_image = urljoin(request.url_root, store["share_image"]) if store and store["share_image"] else None
     structured_data = None
     if store:
         structured_data = {
@@ -94,6 +95,8 @@ def store_page(store_id: int):
         store_id=store_id,
         meta_title=meta_title,
         meta_description=meta_description,
+        meta_image=meta_image,
+        meta_image_alt=f"ویترین فروشگاه {store['name']}" if store else "فروشگاه‌های کی‌داره",
         structured_data=structured_data,
     )
 
@@ -137,6 +140,7 @@ def product_page(product_id: int):
         meta_description=meta_description,
         meta_type="product",
         meta_image=meta_image,
+        meta_image_alt=product["title"] if product else "کالای کی‌داره",
         structured_data=structured_data,
     )
 
