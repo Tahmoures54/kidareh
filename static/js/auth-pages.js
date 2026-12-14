@@ -74,6 +74,40 @@
     feedback.style.color = isError ? "#B91C1C" : "#0E7490";
   }
 
+  async function celebrateOtpVerification(title, subtitle) {
+    const panel = document.querySelector(".auth-panel");
+    if (!panel) return;
+
+    const celebration = document.createElement("section");
+    celebration.className = "auth-verification-celebration";
+    celebration.setAttribute("role", "status");
+    celebration.setAttribute("aria-live", "polite");
+    celebration.innerHTML = `
+      <div class="verification-art" aria-hidden="true">
+        <span class="verification-orbit verification-orbit-one"></span>
+        <span class="verification-orbit verification-orbit-two"></span>
+        <span class="verification-spark verification-spark-one">✦</span>
+        <span class="verification-spark verification-spark-two">✧</span>
+        <svg class="verification-check" viewBox="0 0 96 96" focusable="false">
+          <circle class="verification-check-ring" cx="48" cy="48" r="39"></circle>
+          <path class="verification-check-mark" d="M28 49 L42 63 L69 34"></path>
+        </svg>
+      </div>
+      <h2 class="verification-title"></h2>
+      <p class="verification-subtitle"></p>
+      <span class="verification-caption">کی‌داره · تأیید امن حساب</span>
+    `;
+    celebration.querySelector(".verification-title").textContent = title;
+    celebration.querySelector(".verification-subtitle").textContent = subtitle;
+
+    form.hidden = true;
+    panel.appendChild(celebration);
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    await new Promise((resolve) => window.setTimeout(resolve, reducedMotion ? 350 : 1250));
+    celebration.remove();
+    form.hidden = false;
+  }
+
   async function api(path, payload) {
     const response = await fetch(`/api/auth/${path}`, {
       method: "POST",
@@ -400,6 +434,15 @@
         ).trim();
 
         const data = await api("verify-otp", { code });
+
+        await celebrateOtpVerification(
+          data.existing_user
+            ? "ورود با موفقیت انجام شد"
+            : "شماره همراه تأیید شد",
+          data.existing_user
+            ? "خوش آمدید؛ در حال آماده‌سازی حساب شما هستیم."
+            : "عالی! حالا می‌توانید ثبت‌نام را ادامه دهید."
+        );
 
         if (data.existing_user && data.user) {
           if (tokenMeta && data.csrf_token) {
