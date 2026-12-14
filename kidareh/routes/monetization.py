@@ -525,7 +525,10 @@ def monetization_status():
     return jsonify({
         "store": dict(store) if store else None,
         "tag_credits": {row["package_id"]: row["quantity"] for row in credits},
-        "banner_queue": [dict(row) for row in queued],
+        "banner_queue": [
+            {**dict(row), "campaign_label": BANNER_CAMPAIGNS.get(row["campaign_key"], "بنر عمومی کی‌داره")}
+            for row in queued
+        ],
         "promotions": [
             {**dict(p), "campaign_label": BANNER_CAMPAIGNS.get(p["campaign_key"], "")}
             for p in promos
