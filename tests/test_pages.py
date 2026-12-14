@@ -205,6 +205,22 @@ def test_seller_dashboard_has_storefront_first_layout_and_product_actions(monkey
     assert "min-height:48px" in compact
 
 
+def test_buyer_cannot_open_seller_management_pages(monkeypatch, tmp_path):
+    client = _setup(monkeypatch, tmp_path, "buyer-seller-route-guard.sqlite3")
+    with app_module.get_connection() as connection:
+        user_id = connection.execute(
+            "INSERT INTO users (name, phone, password_hash, role) VALUES (?, ?, ?, ?)",
+            ("خریدار آزمایشی", "09129990002", "test-hash", "buyer"),
+        ).lastrowid
+        connection.commit()
+    with client.session_transaction() as session:
+        session["user_id"] = user_id
+    for path in ("/seller", "/seller/tags", "/monetization"):
+        response = client.get(path)
+        assert response.status_code == 302, path
+        assert response.headers["Location"].endswith("/account"), path
+
+
 def test_global_header_exposes_logout_controls_for_authenticated_users(monkeypatch, tmp_path):
     client = _setup(monkeypatch, tmp_path, "header-auth.sqlite3")
     response = client.get("/")
