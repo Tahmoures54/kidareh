@@ -509,9 +509,12 @@ def monetization_status():
         ).fetchall()
     with get_connection() as db:
         queued = db.execute(
-            """SELECT id, campaign_key, paid_at, amount_toman
-               FROM monetization_orders WHERE user_id=? AND package_id=? AND status='queued'
-               ORDER BY paid_at ASC, id ASC""",
+            """SELECT o.id, o.campaign_key, o.paid_at, o.amount_toman,
+                      (SELECT COUNT(*) FROM monetization_orders q
+                       WHERE q.package_id=o.package_id AND q.status='queued'
+                         AND (q.paid_at<o.paid_at OR (q.paid_at=o.paid_at AND q.id<=o.id))) AS queue_position
+               FROM monetization_orders o WHERE o.user_id=? AND o.package_id=? AND o.status='queued'
+               ORDER BY o.paid_at ASC, o.id ASC""",
             (user["id"], BANNER_PACKAGE_ID),
         ).fetchall()
         credits = db.execute(
