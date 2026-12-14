@@ -5,6 +5,10 @@
  */
 (() => {
   const status = document.querySelector("#tagBuyStatus");
+  const bannerStatus = document.querySelector("#bannerBuyStatus");
+  const bannerCapacity = document.querySelector("#bannerCapacity");
+  const bannerButton = document.querySelector("#storeBannerBuyButton");
+  const campaignSelect = document.querySelector("#bannerCampaignSelect");
   const listingBox = document.querySelector("#tagOwnedListings");
   const selectors = [...document.querySelectorAll(".tag-listing-select")];
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
@@ -21,6 +25,12 @@
     status.textContent = message;
     status.classList.remove("is-error", "is-success");
     if (kind) status.classList.add(kind);
+  };
+  const sayBanner = (message, kind) => {
+    if (!bannerStatus) return;
+    bannerStatus.textContent = message;
+    bannerStatus.classList.remove("is-error", "is-success");
+    if (kind) bannerStatus.classList.add(kind);
   };
 
   const fmt = (value) => Number(value || 0).toLocaleString("fa-IR");
@@ -145,15 +155,75 @@
     })
   );
 
+  // ----- Banner purchase and live capacity -----
+  async function refreshBannerCapacity() {
+    if (!bannerCapacity || !bannerButton) return;
+    try {
+      const response = await fetch("/api/monetization/packages", {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error("ظرفیت بنرها دریافت نشد.");
+      const capacity = data.banner_capacity || { limit: 10, occupied: 0, available: 10 };
+      bannerCapacity.textContent = capacity.available > 0
+        ? `ظرفیت باقی‌مانده: ${fmt(capacity.available)} از ${fmt(capacity.limit)} جایگاه`
+        : "ظرفیت هر ۱۰ بنر تکمیل است؛ پس از آزادشدن جایگاه دوباره مراجعه کن.";
+      bannerCapacity.classList.toggle("is-full", capacity.available <= 0);
+      bannerButton.disabled = capacity.available <= 0 || !data.payment_enabled;
+      if (!data.payment_enabled) {
+        bannerCapacity.textContent = "درگاه پرداخت موقتاً در دسترس نیست.";
+      }
+    } catch (error) {
+      bannerCapacity.textContent = error.message || "بررسی ظرفیت ممکن نشد.";
+      bannerButton.disabled = true;
+    }
+  }
+
+  if (bannerButton) {
+    bannerButton.addEventListener("click", async () => {
+      bannerButton.disabled = true;
+      sayBanner("در حال رزرو جایگاه و آماده‌سازی پرداخت…");
+      try {
+        const response = await fetch("/api/monetization/orders", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": csrf,
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            package_id: bannerButton.dataset.package,
+            campaign_key: campaignSelect?.value || "always_on",
+          }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "خرید بنر شروع نشد.");
+        if (!data.redirect_url) throw new Error("نشانی درگاه دریافت نشد.");
+        window.location.assign(data.redirect_url);
+      } catch (error) {
+        sayBanner(error.message || "ارتباط با درگاه برقرار نشد.", "is-error");
+        await refreshBannerCapacity();
+      }
+    });
+  }
+
   // ----- URL feedback -----
   const params = new URLSearchParams(location.search);
   if (params.get("payment") === "success") {
-    say("پرداخت تأیید شد؛ تگ کالا فعال شد.", "is-success");
+    if (params.get("campaign") === "banner") {
+      sayBanner("پرداخت تأیید شد؛ کارت فروشگاه به‌صورت خودکار برای ۲۴ ساعت فعال شد.", "is-success");
+    } else {
+      say("پرداخت تأیید شد؛ تگ کالا فعال شد.", "is-success");
+    }
   } else if (params.get("payment")) {
-    say(
-      "پرداخت تأیید نشد یا قابل بررسی نبود. اگر مبلغی کسر شده، اطلاعات سفارش را برای پیگیری نگه دارید.",
-      "is-error"
-    );
+    const message = params.get("payment") === "unfulfilled"
+      ? "پرداخت ثبت شده اما جایگاه بنر قابل فعال‌سازی نبود؛ برای بازپرداخت با پشتیبانی تماس بگیر."
+      : "پرداخت تأیید نشد یا قابل بررسی نبود. اگر مبلغی کسر شده، اطلاعات سفارش را برای پیگیری نگه دارید.";
+    say(message, "is-error");
+    sayBanner(message, "is-error");
   }
   load();
+  refreshBannerCapacity();
 })();
