@@ -74,7 +74,8 @@
   }
   function storeCard(store){
     const badge = store.blue_tick_active ? '<span class="store-paid-badge" title="نشان تبلیغاتی زمان‌دار؛ نه تأیید هویت">✓ تیک آبی</span>' : '';
-    return '<article class="page-store-card"><a class="page-store-card-link" href="/store/'+store.id+'"><span class="page-store-mark">⌂</span><span class="page-store-copy"><strong>'+escapeHTML(store.name)+' '+badge+'</strong><small>'+escapeHTML(store.city)+' · '+fmt.format(store.product_count||0)+' کالا · '+fmt.format(store.follower_count||0)+' دنبال‌کننده</small><p>'+escapeHTML(store.description||"برای دیدن محصولات این فروشگاه وارد صفحه فروشگاه شو.")+'</p></span></a><button class="share-button" type="button" data-share-url="/store/'+store.id+'" data-share-title="فروشگاه '+escapeHTML(store.name)+'" aria-label="اشتراک‌گذاری فروشگاه" title="اشتراک‌گذاری فروشگاه">↗ معرفی فروشگاه</button></article>';
+    const distance = store.distance_km != null ? '<span class="store-distance">⌖ '+fmt.format(store.distance_km)+' کیلومتر فاصله</span>' : '';
+    return '<article class="page-store-card"><a class="page-store-card-link" href="/store/'+store.id+'"><span class="page-store-mark">⌂</span><span class="page-store-copy"><strong>'+escapeHTML(store.name)+' '+badge+'</strong><small>'+escapeHTML(store.city)+' · '+fmt.format(store.product_count||0)+' کالا · '+fmt.format(store.follower_count||0)+' دنبال‌کننده</small>'+distance+'<p>'+escapeHTML(store.description||"برای دیدن محصولات این فروشگاه وارد صفحه فروشگاه شو.")+'</p></span></a><button class="share-button" type="button" data-share-url="/store/'+store.id+'" data-share-title="فروشگاه '+escapeHTML(store.name)+'" aria-label="اشتراک‌گذاری فروشگاه" title="اشتراک‌گذاری فروشگاه">↗ معرفی فروشگاه</button></article>';
   }
   async function loadListings(container, params={}, options={}) {
     const target=document.querySelector(container); if(!target)return;
@@ -166,6 +167,8 @@
   async function loadStores(container, query="", options={}) {
     const target=document.querySelector(container);if(!target)return;
     const city=String(options.city||"").trim();
+    const coords=options.coords||null;
+    const radius=Number(options.radius||25);
     const append=Boolean(options.append);
     const stateKey=container+"|stores";
     window.__kidarehPageState=window.__kidarehPageState||{};
@@ -176,7 +179,11 @@
       if(query) qs.set("q",query);
       if(city) qs.set("city",city);
       qs.set("limit","50");
-      if(append && state.cursor) qs.set("before_id", String(state.cursor));
+      if(coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lon)) {
+        qs.set("lat", String(coords.lat));
+        qs.set("lon", String(coords.lon));
+        qs.set("radius_km", String(radius));
+      } else if(append && state.cursor) qs.set("before_id", String(state.cursor));
       const data=await api("/api/stores?"+qs.toString());
       const items=data.items||[];
       state.items=append?state.items.concat(items):items;
@@ -188,7 +195,10 @@
       let more=document.querySelector("#pageLoadMoreStores");
       if(!more){ more=document.createElement("button"); more.id="pageLoadMoreStores"; more.type="button"; more.className="button button-outline"; more.style.margin="1rem auto"; more.textContent="نمایش فروشگاه‌های بیشتر"; target.insertAdjacentElement("afterend", more); }
       more.onclick=()=>loadStores(container, query, {append:true, city});
-      more.style.display=state.hasMore?"block":"none";
+      more.style.display=(!coords && state.hasMore)?"block":"none";
+      const nearbyStatus=document.querySelector("#storeNearbyStatus");
+      if(nearbyStatus && coords) nearbyStatus.textContent="مرتب‌شده از نزدیک‌ترین فروشگاه · شعاع "+fmt.format(data.radius_km||radius)+" کیلومتر";
+      else if(nearbyStatus && !coords) nearbyStatus.textContent="با اجازهٔ شما، فروشگاه‌ها بر اساس فاصله مرتب می‌شوند.";
     }catch(e){if(!append) target.innerHTML='<div class="empty-page-state">'+escapeHTML(e.message)+'</div>';}
   }
   async function initStores(){
@@ -196,18 +206,43 @@
     const form=document.querySelector("#storeSearchForm");
     const queryInput=document.querySelector("#storeQuery");
     const cityInput=document.querySelector("#storeCity");
+    const nearbyButton=document.querySelector("#storeNearbyButton");
+    const nearbyRadius=document.querySelector("#storeNearbyRadius");
+    const nearbyStatus=document.querySelector("#storeNearbyStatus");
     if(!target || !form || !queryInput || !cityInput) return;
+    let nearbyCoords=null;
     try {
       if (!cityInput.value) cityInput.value = localStorage.getItem("kidareh.marketCity") || "";
     } catch (_) { /* City selection remains optional when storage is unavailable. */ }
     const run=()=>{
       const city = cityInput.value.trim();
       loadStoreBanner(city);
-      return loadStores("#pageStores", queryInput.value.trim(), {city});
+      return loadStores("#pageStores", queryInput.value.trim(), {city, coords:nearbyCoords, radius:Number(nearbyRadius?.value||25)});
     };
     form.addEventListener("submit", event=>{event.preventDefault();run();});
     queryInput.addEventListener("search", run);
-    cityInput.addEventListener("change", run);
+    cityInput.addEventListener("change", ()=>{
+      nearbyCoords=null;
+      if(nearbyButton) nearbyButton.textContent="⌖ فروشگاه‌های نزدیک من";
+      if(nearbyStatus) nearbyStatus.textContent="فیلتر شهر انتخاب شد؛ برای مرتب‌سازی فاصله، مکان‌یابی را دوباره بزنید.";
+      run();
+    });
+    nearbyRadius?.addEventListener("change", ()=>{if(nearbyCoords)run();});
+    nearbyButton?.addEventListener("click", ()=>{
+      if(!navigator.geolocation){notify("مکان‌یابی در این مرورگر پشتیبانی نمی‌شود.");return;}
+      nearbyButton.disabled=true;
+      nearbyButton.textContent="در حال دریافت موقعیت…";
+      navigator.geolocation.getCurrentPosition(position=>{
+        nearbyCoords={lat:position.coords.latitude,lon:position.coords.longitude};
+        nearbyButton.disabled=false;
+        nearbyButton.textContent="فروشگاه‌های نزدیک من ✓";
+        run();
+      },()=>{
+        nearbyButton.disabled=false;
+        nearbyButton.textContent="⌖ فروشگاه‌های نزدیک من";
+        notify("موقعیت دریافت نشد؛ اجازهٔ مکان‌یابی را بررسی کن یا شهر را انتخاب کن.");
+      },{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
+    });
     await run();
   }
   async function initSearch(){
