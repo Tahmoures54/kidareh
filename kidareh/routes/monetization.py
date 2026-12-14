@@ -336,10 +336,16 @@ def create_order():
         return jsonify({"error": "payment_unavailable", "message": "درگاه زیبال پیکربندی نشده است."}), 503
     listing_id = None
     is_listing_tag = package["id"] in TAG_LABELS
-    try:
-        quantity = int(payload.get("quantity", 1)) if is_listing_tag else 1
-    except (TypeError, ValueError):
-        return jsonify({"error": "invalid_quantity", "message": "تعداد اعتبار معتبر نیست."}), 400
+    raw_quantity = payload.get("quantity", 1)
+    if is_listing_tag:
+        if isinstance(raw_quantity, bool) or not (
+            isinstance(raw_quantity, int)
+            or (isinstance(raw_quantity, str) and raw_quantity.strip().isdigit())
+        ):
+            return jsonify({"error": "invalid_quantity", "message": "تعداد اعتبار باید عدد صحیح باشد."}), 400
+        quantity = int(raw_quantity)
+    else:
+        quantity = 1
     if is_listing_tag and not 1 <= quantity <= 500:
         return jsonify({"error": "invalid_quantity", "message": "تعداد هر سفارش باید بین ۱ تا ۵۰۰ باشد."}), 400
     amount_toman = package["price"] * quantity
@@ -398,19 +404,8 @@ def payment_callback():
     track_id = (request.args.get("trackId") or request.args.get("trackid") or "").strip()
     success = request.args.get("success")
     status = request.args.get("status")
-    if success == "0" or status == "3":
-        # A cancellation query must match the order's gateway track ID; never
-        # let an unauthenticated arbitrary order_id release another seller's slot.
-        if order_id and track_id and track_id.isdigit():
-            now_cancelled = datetime.now(timezone.utc).isoformat()
-            with get_connection() as db:
-                matching = db.execute(
-                    "SELECT id FROM monetization_orders WHERE id=? AND status='pending' AND gateway_code=?",
-                    (order_id, track_id),
-                ).fetchone()
-                if matching:
-                    db.execute("UPDATE monetization_orders SET status='cancelled' WHERE id=?", (order_id,))
-        return redirect(url_for("pages.monetization_page", payment="cancelled"))
+    # Callback query flags are untrusted hints, not proof of payment failure.
+    # Always verify with Zibal before changing order state or granting anything.
     if not order_id or not track_id or not track_id.isdigit():
         return redirect(url_for("pages.monetization_page", payment="unverified"))
     with get_connection() as db:
@@ -433,7 +428,10 @@ def payment_callback():
     except RuntimeError:
         return redirect(url_for("pages.monetization_page", payment="unverified"))
     if result.get("result") not in (100, 201):
-        return redirect(url_for("pages.monetization_page", payment="unverified"))
+        return redirect(url_for(
+            "pages.monetization_page",
+            payment="cancelled" if success == "0" or status == "3" else "unverified",
+        ))
     # Do not grant paid features unless the gateway explicitly confirms both
     # the exact amount (Rials) and the merchant-generated order ID.
     verified_amount = result.get("amount")
