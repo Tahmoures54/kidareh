@@ -70,7 +70,7 @@
     const price = Number(item.price)>0 ? fmt.format(item.price)+" تومان" : "قیمت توافقی";
     const art = item.image_path ? '<img src="'+escapeHTML(item.image_path)+'" alt="'+escapeHTML(item.title)+'" loading="lazy">' : '<span>'+escapeHTML(item.emoji||"🛍️")+'</span>';
     const paidTag = item.paid_tag ? '<span class="paid-listing-tag tag-' + escapeHTML(item.paid_tag.type) + '">' + escapeHTML(item.paid_tag.label) + '</span>' : '';
-    return '<article class="page-listing-card"><a class="page-listing-art" href="/product/'+item.id+'" aria-label="'+escapeHTML(item.title)+'">'+art+paidTag+'</a><div class="page-listing-body"><div class="page-listing-meta"><span>'+escapeHTML(item.city)+'</span><span>·</span><span>'+escapeHTML(item.category_name||item.category_name||categoryNames[item.category]||"کالا")+'</span></div>'+availabilityHTML(item)+'<h3>'+escapeHTML(item.title)+'</h3><p>'+escapeHTML(item.description||"برای اطلاعات بیشتر، جزئیات کالا را ببین.")+'</p><div class="page-listing-footer"><strong>'+price+'</strong><a href="/product/'+item.id+'">جزئیات ←</a>'+(item.latitude!=null&&item.longitude!=null?'<a class="nav-btn nav-btn-compact" target="_blank" rel="noopener noreferrer" href="https://nshn.ir?destination='+encodeURIComponent(item.latitude)+','+encodeURIComponent(item.longitude)+'&vehicle=d" title="مسیریابی با نشان">مسیریابی</a>':'')+'<button type="button" data-save="'+item.id+'">♡ ذخیره</button><button class="button button-outline share-button" type="button" data-share-url="/product/'+item.id+'" data-share-title="کالای '+escapeHTML(item.title)+'" aria-label="اشتراک‌گذاری کالا" title="اشتراک‌گذاری کالا">↗</button><button type="button" data-report-listing="'+item.id+'">گزارش</button></div></div></article>';
+    return '<article class="page-listing-card"><a class="page-listing-art" href="/product/'+item.id+'" aria-label="'+escapeHTML(item.title)+'">'+art+paidTag+'</a><div class="page-listing-body"><div class="page-listing-meta"><span>'+escapeHTML(item.city)+'</span><span>·</span><span>'+escapeHTML(item.category_name||item.category_name||categoryNames[item.category]||"کالا")+'</span></div>'+availabilityHTML(item)+'<h3>'+escapeHTML(item.title)+'</h3><p>'+escapeHTML(item.description||"برای اطلاعات بیشتر، جزئیات کالا را ببین.")+'</p><div class="page-listing-footer"><strong>'+price+'</strong><a href="/product/'+item.id+'">جزئیات ←</a>'+(item.latitude!=null&&item.longitude!=null?'<a class="nav-btn nav-btn-compact" target="_blank" rel="noopener noreferrer" href="https://nshn.ir?destination='+encodeURIComponent(item.latitude)+','+encodeURIComponent(item.longitude)+'&vehicle=d" title="مسیریابی با نشان">مسیریابی</a>':'')+'<button type="button" data-save="'+item.id+'">♡ ذخیره</button><button class="button button-outline share-button" type="button" data-share-url="/product/'+item.id+'" data-share-title="کالای '+escapeHTML(item.title)+'" aria-label="اشتراک‌گذاری کالا" title="اشتراک‌گذاری کالا">↗</button><button type="button" class="story-share-button" data-story-card data-story-title="'+escapeHTML(item.title)+'" data-story-price="'+escapeHTML(price)+'" data-story-city="'+escapeHTML(item.city||"")+'" data-story-image="'+escapeHTML(item.image_path||"")+'" data-story-url="/product/'+item.id+'">پوستر استوری</button><button type="button" data-report-listing="'+item.id+'">گزارش</button></div></div></article>';
   }
   function storeCard(store){
     const badge = store.blue_tick_active ? '<span class="store-paid-badge" title="نشان تبلیغاتی زمان‌دار؛ نه تأیید هویت">✓ تیک آبی</span>' : '';
@@ -457,6 +457,34 @@
       }
     }catch(e){if(status)status.textContent="وضعیت حساب در دسترس نیست؛ صفحه را تازه‌سازی کنید.";}
   }
+  async function makeStoryCard(button) {
+    const title=button.dataset.storyTitle||"کالای فروشگاه",price=button.dataset.storyPrice||"قیمت توافقی";
+    const city=button.dataset.storyCity||"",imagePath=button.dataset.storyImage||"";
+    const url=new URL(button.dataset.storyUrl||"/",window.location.origin).href;
+    const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1920;
+    const ctx=canvas.getContext("2d");if(!ctx)throw new Error("ساخت تصویر در این مرورگر پشتیبانی نمی‌شود.");
+    const gradient=ctx.createLinearGradient(0,0,1080,1920);
+    gradient.addColorStop(0,"#083344");gradient.addColorStop(.55,"#0E7490");gradient.addColorStop(1,"#164E63");
+    ctx.fillStyle=gradient;ctx.fillRect(0,0,1080,1920);
+    ctx.fillStyle="rgba(255,255,255,.08)";ctx.beginPath();ctx.arc(950,210,300,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#CFFAFE";ctx.textAlign="right";ctx.direction="rtl";ctx.font="700 48px Vazirmatn,sans-serif";ctx.fillText("کی‌داره | بازار محلی",930,130);
+    ctx.fillStyle="#FFFFFF";ctx.font="700 66px Vazirmatn,sans-serif";
+    const words=title.split(/\s+/);let line="",lines=[];
+    for(const word of words){const candidate=line?line+" "+word:word;if(ctx.measureText(candidate).width>850&&line){lines.push(line);line=word;}else line=candidate;}
+    if(line)lines.push(line);lines.slice(0,3).forEach((value,index)=>ctx.fillText(value,930,280+index*88));
+    const box={x:90,y:570,w:900,h:790};ctx.fillStyle="#FFFFFF";ctx.beginPath();ctx.roundRect(box.x,box.y,box.w,box.h,42);ctx.fill();
+    if(imagePath){try{const img=new Image();img.src=new URL(imagePath,window.location.origin).href;await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});const scale=Math.max(box.w/img.width,box.h/img.height),sw=box.w/scale,sh=box.h/scale;ctx.save();ctx.beginPath();ctx.roundRect(box.x,box.y,box.w,box.h,42);ctx.clip();ctx.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,box.x,box.y,box.w,box.h);ctx.restore();}catch{ctx.fillStyle="#ECFEFF";ctx.beginPath();ctx.roundRect(box.x+8,box.y+8,box.w-16,box.h-16,36);ctx.fill();ctx.fillStyle="#0E7490";ctx.font="700 150px sans-serif";ctx.textAlign="center";ctx.fillText("🛍️",540,1020);}}
+    else{ctx.fillStyle="#ECFEFF";ctx.beginPath();ctx.roundRect(box.x+8,box.y+8,box.w-16,box.h-16,36);ctx.fill();ctx.fillStyle="#0E7490";ctx.font="700 150px sans-serif";ctx.textAlign="center";ctx.fillText("🛍️",540,1020);}
+    ctx.textAlign="right";ctx.direction="rtl";ctx.fillStyle="#FFFFFF";ctx.font="700 64px Vazirmatn,sans-serif";ctx.fillText(price,930,1480);
+    if(city){ctx.fillStyle="#CFFAFE";ctx.font="500 40px Vazirmatn,sans-serif";ctx.fillText(city,930,1560);}
+    ctx.fillStyle="#FFFFFF";ctx.beginPath();ctx.roundRect(90,1650,900,130,30);ctx.fill();ctx.fillStyle="#0E7490";ctx.textAlign="center";ctx.font="700 48px Vazirmatn,sans-serif";ctx.fillText("مشاهده کالا و خرید حضوری",540,1732);
+    ctx.fillStyle="#CFFAFE";ctx.font="500 30px Vazirmatn,sans-serif";ctx.fillText("kidareh.ir",540,1850);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));if(!blob)throw new Error("ساخت تصویر انجام نشد؛ دوباره تلاش کنید.");
+    const file=new File([blob],"kidareh-story.png",{type:"image/png"});
+    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:title+" | کی‌داره",text:"این کالا را در کی‌داره ببینید: "+url});return;}
+    const objectUrl=URL.createObjectURL(blob),link=document.createElement("a");link.href=objectUrl;link.download="kidareh-story.png";document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);
+    notify("پوستر استوری ذخیره شد؛ حالا می‌توانی آن را در واتساپ یا شبکه اجتماعی منتشر کنی.");
+  }
   async function sharePublicPage(button) {
     const path = button.dataset.shareUrl;
     if (!path) return;
@@ -484,6 +512,8 @@
   }
 
   document.addEventListener("click", async (e) => {
+    const storyBtn=e.target.closest("[data-story-card]");
+    if(storyBtn){e.preventDefault();const label=storyBtn.textContent;storyBtn.disabled=true;storyBtn.textContent="در حال ساخت…";try{await makeStoryCard(storyBtn);}catch(error){if(!error||error.name!=="AbortError")notify(error.message||"ساخت پوستر انجام نشد.");}finally{storyBtn.disabled=false;storyBtn.textContent=label;}return;}
     const shareBtn = e.target.closest("[data-share-url]");
     if (shareBtn) {
       e.preventDefault();
