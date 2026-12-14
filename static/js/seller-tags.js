@@ -10,7 +10,6 @@
   const bannerButton = document.querySelector("#storeBannerBuyButton");
   const campaignSelect = document.querySelector("#bannerCampaignSelect");
   const listingBox = document.querySelector("#tagOwnedListings");
-  const selectors = [...document.querySelectorAll(".tag-listing-select")];
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
   const labels = {
     listing_tag_sale: "حراج",
@@ -63,53 +62,32 @@
         listingBox.setAttribute("aria-busy", "false");
         listingBox.textContent =
           "برای خرید تگ و دیدن کالاهای خود، ابتدا وارد حساب فروشنده شوید.";
-        selectors.forEach((select) => {
-          select.innerHTML = '<option value="">ابتدا وارد حساب فروشنده شوید</option>';
-        });
         return;
       }
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "بارگذاری کالاها ممکن نشد.");
       items = data.items || [];
-      selectors.forEach((select) => {
-        const selected = select.value;
-        select.replaceChildren(new Option("انتخاب کالا", ""));
-        items.forEach((item) =>
-          select.add(new Option(item.title + " · " + item.city, String(item.id)))
-        );
-        if (items.some((item) => String(item.id) === selected)) select.value = selected;
-        if (!items.length) select.add(new Option("هنوز کالایی ثبت نکرده‌اید", ""));
-      });
+      const credits = data.tag_credits || {};
       listingBox.innerHTML = items.length
-        ? items
-            .map((item) => {
-              const active = item.active_tag
-                ? '<span class="tag-active">تگ فعال: ' +
-                  safe(labels[item.active_tag] || "ویژه") +
-                  " · تا " +
-                  new Date(item.tag_ends_at).toLocaleDateString("fa-IR") +
-                  "</span>"
-                : "<small>بدون تگ پولی · انتشار رایگان</small>";
-              return (
-                '<div class="tag-owned-item"><div><strong>' +
-                safe(item.title) +
-                "</strong><small>" +
-                safe(item.city) +
-                " · " +
-                fmt(item.price) +
-                " تومان</small></div>" +
-                active +
-                "</div>"
-              );
-            })
-            .join("")
+        ? items.map((item) => {
+            const active = item.active_tag
+              ? '<span class="tag-active">تگ فعال: ' + safe(labels[item.active_tag] || "ویژه") +
+                " · تا " + new Date(item.tag_ends_at).toLocaleDateString("fa-IR") + "</span>"
+              : '<label class="tag-select">نوع برچسب <select class="tag-apply-type" aria-label="نوع برچسب برای ' +
+                safe(item.title) + '"><option value="listing_tag_discount">تخفیف‌دار (' +
+                fmt(credits.listing_tag_discount) + ')</option><option value="listing_tag_sale">حراج (' +
+                fmt(credits.listing_tag_sale) + ')</option><option value="listing_tag_special">فروش ویژه (' +
+                fmt(credits.listing_tag_special) + ')</option></select></label>' +
+                '<button type="button" class="button button-outline tag-apply-button" data-listing="' +
+                item.id + '">اعمال برچسب</button>';
+            return '<div class="tag-owned-item"><div><strong>' + safe(item.title) +
+              '</strong><small>' + safe(item.city) + ' · ' + fmt(item.price) +
+              ' تومان</small></div><div class="tag-owned-actions">' + active + '</div></div>';
+          }).join("")
         : '<div class="empty-page-state">هنوز کالایی ثبت نکرده‌ای. <a href="/seller#addProductPanel">اولین کالا را رایگان ثبت کن ←</a></div>';
       listingBox.setAttribute("aria-busy", "false");
     } catch (error) {
       renderListingsError(error.message || "بارگذاری کالاها ممکن نشد.");
-      selectors.forEach((select) => {
-        select.innerHTML = '<option value="">بارگذاری ناموفق</option>';
-      });
     }
   }
 
@@ -117,9 +95,9 @@
   document.querySelectorAll(".tag-buy-button").forEach((button) =>
     button.addEventListener("click", async () => {
       const card = button.closest(".tag-product-card");
-      const listingId = card.querySelector("select").value;
-      if (!listingId) {
-        say("ابتدا کالایی را برای این تگ انتخاب کن.", "is-error");
+      const quantity = Number(card.querySelector(".tag-quantity-input")?.value || 1);
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 500) {
+        say("تعداد اعتبار باید بین ۱ تا ۵۰۰ باشد.", "is-error");
         return;
       }
       button.disabled = true;
@@ -135,7 +113,7 @@
           },
           body: JSON.stringify({
             package_id: button.dataset.package,
-            listing_id: Number(listingId),
+            quantity,
           }),
         });
         const data = await response.json();
@@ -155,6 +133,29 @@
     })
   );
 
+  // ----- Apply a purchased tag credit to a seller-owned listing -----
+  listingBox.addEventListener("click", async (event) => {
+    const button = event.target.closest(".tag-apply-button");
+    if (!button) return;
+    const row = button.closest(".tag-owned-item");
+    const packageId = row.querySelector(".tag-apply-type").value;
+    button.disabled = true;
+    try {
+      const response = await fetch("/api/listing-tags/apply", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf, Accept: "application/json" },
+        body: JSON.stringify({ listing_id: Number(button.dataset.listing), package_id: packageId }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "اعمال برچسب انجام نشد.");
+      say(data.message || "برچسب فعال شد.", "is-success");
+      await load();
+    } catch (error) {
+      say(error.message || "اعمال برچسب انجام نشد.", "is-error");
+      button.disabled = false;
+    }
+  });
+
   // ----- Banner purchase and live capacity -----
   async function loadBannerPromotions() {
     const target = document.querySelector("#storeBannerOwned");
@@ -168,16 +169,18 @@
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "وضعیت بنرها دریافت نشد.");
       const banners = (data.promotions || []).filter((item) => item.package_id === "store_banner_24h");
-      target.innerHTML = banners.length
-        ? banners.map((item) =>
-            '<div class="tag-owned-item"><div><strong>' +
-            safe(item.campaign_label || "بنر کی‌داره") +
-            '</strong><small>جایگاه ' + fmt(item.banner_slot_no) +
-            ' · پایان نمایش: ' +
-            new Date(item.ends_at).toLocaleString("fa-IR") +
-            '</small></div><span class="tag-active">فعال</span></div>'
-          ).join("")
-        : '<div class="empty-page-state">در حال حاضر بنر فعالی برای فروشگاهت وجود ندارد.</div>';
+      const queue = data.banner_queue || [];
+      const activeHtml = banners.map((item) =>
+        '<div class="tag-owned-item"><div><strong>' + safe(item.campaign_label || "بنر کی‌داره") +
+        '</strong><small>جایگاه ' + fmt(item.banner_slot_no) + ' · پایان نمایش: ' +
+        new Date(item.ends_at).toLocaleString("fa-IR") +
+        '</small></div><span class="tag-active">فعال</span></div>').join("");
+      const queueHtml = queue.map((item, index) =>
+        '<div class="tag-owned-item"><div><strong>' + safe("سفارش بنر " + (index + 1)) +
+        '</strong><small>در صف انتظار · ' + safe(item.campaign_key || "کمپین عمومی") +
+        '</small></div><span class="tag-active">پرداخت‌شده</span></div>').join("");
+      target.innerHTML = activeHtml + queueHtml ||
+        '<div class="empty-page-state">در حال حاضر بنر فعال یا سفارش در صف انتظار نداری.</div>';
       target.setAttribute("aria-busy", "false");
     } catch (error) {
       target.textContent = error.message || "وضعیت بنرها در دسترس نیست.";
@@ -197,9 +200,9 @@
       const capacity = data.banner_capacity || { limit: 10, occupied: 0, available: 10 };
       bannerCapacity.textContent = capacity.available > 0
         ? `ظرفیت باقی‌مانده: ${fmt(capacity.available)} از ${fmt(capacity.limit)} جایگاه`
-        : "ظرفیت هر ۱۰ بنر تکمیل است؛ پس از آزادشدن جایگاه دوباره مراجعه کن.";
+        : `ظرفیت تکمیل است؛ پس از پرداخت وارد صف می‌شوی. زمان تخمینی شروع: ${capacity.estimated_start_at ? new Date(capacity.estimated_start_at).toLocaleString("fa-IR") : "در حال محاسبه"}`;
       bannerCapacity.classList.toggle("is-full", capacity.available <= 0);
-      bannerButton.disabled = capacity.available <= 0 || !data.payment_enabled;
+      bannerButton.disabled = !data.payment_enabled;
       if (!data.payment_enabled) {
         bannerCapacity.textContent = "درگاه پرداخت موقتاً در دسترس نیست.";
       }
@@ -212,7 +215,7 @@
   if (bannerButton) {
     bannerButton.addEventListener("click", async () => {
       bannerButton.disabled = true;
-      sayBanner("در حال رزرو جایگاه و آماده‌سازی پرداخت…");
+      sayBanner("در حال آماده‌سازی پرداخت؛ ظرفیت و نوبت صف پیش از پرداخت نمایش داده شده است…");
       try {
         const response = await fetch("/api/monetization/orders", {
           method: "POST",
@@ -242,13 +245,13 @@
   const params = new URLSearchParams(location.search);
   if (params.get("payment") === "success") {
     if (params.get("campaign") === "banner") {
-      sayBanner("پرداخت تأیید شد؛ کارت فروشگاه به‌صورت خودکار برای ۲۴ ساعت فعال شد.", "is-success");
+      sayBanner("پرداخت تأیید شد؛ بنر فعال شد یا در صف انتظار قرار گرفت و پس از آزاد شدن جایگاه خودکار نمایش داده می‌شود.", "is-success");
     } else {
       say("پرداخت تأیید شد؛ تگ کالا فعال شد.", "is-success");
     }
   } else if (params.get("payment")) {
-    const message = params.get("payment") === "unfulfilled"
-      ? "پرداخت ثبت شده اما جایگاه بنر قابل فعال‌سازی نبود؛ برای بازپرداخت با پشتیبانی تماس بگیر."
+    const message = params.get("payment") === "queued"
+      ? "پرداخت تأیید شد؛ سفارش شما با نوبت قطعی در صف انتظار ثبت شد و پس از آزاد شدن جایگاه خودکار فعال می‌شود."
       : "پرداخت تأیید نشد یا قابل بررسی نبود. اگر مبلغی کسر شده، اطلاعات سفارش را برای پیگیری نگه دارید.";
     say(message, "is-error");
     sayBanner(message, "is-error");
