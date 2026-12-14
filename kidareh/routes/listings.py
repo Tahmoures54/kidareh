@@ -192,6 +192,17 @@ def listings():
     database = current_app.extensions.get("kidareh_db")
     is_postgres = bool(database and database.engine.dialect.name == "postgresql")
 
+    # Compute the geographic bounding box once when nearby search is active.
+    # The FTS candidate subquery (both PostgreSQL and SQLite paths), the outer
+    # filter clause and the ORDER BY clause all need delta_lat / delta_lon /
+    # cos_lat. Computing them here keeps the two database paths consistent and
+    # fixes a NameError where the PostgreSQL FTS+nearby branch referenced
+    # variables that were previously only defined inside the SQLite branch.
+    if use_nearby:
+        delta_lat = radius_km / 111.0
+        cos_lat = max(0.01, abs(math.cos(math.radians(near_lat))))
+        delta_lon = radius_km / (111.0 * cos_lat)
+
     if fts_match and use_nearby and is_postgres:
         # PostgreSQL uses the matching GIN expression index created by
         # _ensure_listings_fts(); "simple" keeps Persian terms unstemmed.
@@ -230,9 +241,7 @@ def listings():
         # For nearby searches, apply the geographic window before limiting FTS
         # candidates. Otherwise the newest global matches can consume the
         # candidate budget and hide older listings at the user's location.
-        delta_lat = radius_km / 111.0
-        cos_lat = max(0.01, abs(math.cos(math.radians(near_lat))))
-        delta_lon = radius_km / (111.0 * cos_lat)
+        # (delta_lat / delta_lon / cos_lat computed above, before SQL branching.)
         sql = """
             SELECT listings.*,
                    (SELECT stores.name FROM stores WHERE stores.id = listings.store_id) AS store_name
@@ -335,9 +344,7 @@ def listings():
             sql += " AND 1=0"
     if use_nearby:
         sql += " AND latitude IS NOT NULL AND longitude IS NOT NULL"
-        delta_lat = radius_km / 111.0
-        cos_lat = max(0.01, abs(math.cos(math.radians(near_lat))))
-        delta_lon = radius_km / (111.0 * cos_lat)
+        # delta_lat / cos_lat / delta_lon computed once above, before SQL branching.
         sql += " AND latitude BETWEEN ? AND ? AND longitude BETWEEN ? AND ?"
         parameters.extend([
             near_lat - delta_lat, near_lat + delta_lat,
@@ -360,7 +367,8 @@ def listings():
     fetch_limit = page_size + 1
     if use_nearby:
         fetch_limit = min(300, max(100, page_size * 3))
-        cos_lat = math.cos(math.radians(near_lat))
+        # cos_lat computed once above; cos_lat * cos_lat is sign-invariant
+        # so the clamped/abs value produces the same ordering key.
         sql += (
             " ORDER BY ((latitude - ?) * (latitude - ?) + "
             "((longitude - ?) * (longitude - ?) * ?)), id DESC LIMIT ?"
@@ -671,6 +679,19 @@ def manage_listing(listing_id: int):
 
 @bp.get("/api/listings/<int:listing_id>")
 def listing_detail(listing_id: int):
+    # Listing detail exposes the seller's phone number (include_contact=True)
+    # so buyers can arrange an in-person visit. Without a read budget an
+    # anonymous scraper can enumerate IDs and harvest every phone on the
+    # platform. 120/hour matches normal browsing (one detail view every ~30s)
+    # while blocking enumeration of thousands of IDs from a single identity.
+    user = current_user()
+    try:
+        rate_limits.enforce("listing_detail", user, limit=120, window_seconds=3600)
+    except rate_limits.RateLimitExceeded as error:
+        return rate_limits.error_response(
+            error,
+            "تعداد بازدید از جزئیات کالا از سقف ساعتی گذشته است؛ کمی بعد دوباره تلاش کنید.",
+        )
     with get_connection() as connection:
         row = connection.execute(
             "SELECT * FROM listings WHERE id = ?", (listing_id,)
@@ -678,4 +699,3 @@ def listing_detail(listing_id: int):
     if row is None:
         return jsonify({"error": "listing_not_found"}), 404
     return jsonify({"item": _attach_active_tags([serialize_listing(row, include_contact=True)])[0]})
-
