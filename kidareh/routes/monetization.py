@@ -281,6 +281,8 @@ def my_listings_for_tags():
     user = current_user()
     if not user:
         return jsonify({"error": "authentication_required"}), 401
+    if user.get("role") != "seller":
+        return jsonify({"error": "seller_account_required"}), 403
     now = datetime.now(timezone.utc).isoformat()
     with get_connection() as db:
         _expire_tag_credit_lots(db, user["id"], now)
@@ -308,6 +310,8 @@ def my_orders():
     user = current_user()
     if not user:
         return jsonify({"error": "authentication_required"}), 401
+    if user.get("role") != "seller":
+        return jsonify({"error": "seller_account_required"}), 403
     with get_connection() as db:
         rows = db.execute("SELECT id, package_id, campaign_key, quantity, amount_toman, status, created_at, paid_at FROM monetization_orders WHERE user_id=? ORDER BY id DESC LIMIT 30", (user["id"],)).fetchall()
     return jsonify({"items": [dict(r) for r in rows]})
@@ -317,6 +321,8 @@ def create_order():
     user = current_user()
     if not user:
         return jsonify({"error": "authentication_required", "message": "برای خرید بسته وارد حساب فروشنده شوید."}), 401
+    if user.get("role") != "seller":
+        return jsonify({"error": "seller_account_required", "message": "خرید بسته فقط برای حساب فروشنده فعال است."}), 403
     if not csrf_valid():
         return jsonify({"error": "csrf_failed"}), 400
     payload = request.get_json(silent=True)
@@ -413,6 +419,10 @@ def payment_callback():
         return redirect(url_for("pages.monetization_page", payment="unverified"))
     if order["status"] in ("queued", "active"):
         return redirect(url_for("pages.seller_tags_page", payment="queued" if order["status"] == "queued" else "success", campaign="banner"))
+    if order["status"] == "paid":
+        if order["package_id"] in TAG_LABELS:
+            return redirect(url_for("pages.seller_tags_page", payment="success"))
+        return redirect(url_for("pages.monetization_page", payment="success"))
     if order["status"] != "pending":
         return redirect(url_for("pages.monetization_page", payment="unverified"))
     package = next((p for p in PACKAGES + TAG_PACKAGES if p["id"] == order["package_id"]), None)
@@ -489,6 +499,8 @@ def apply_listing_tag():
     user = current_user()
     if not user:
         return jsonify({"error": "authentication_required"}), 401
+    if user.get("role") != "seller":
+        return jsonify({"error": "seller_account_required"}), 403
     if not csrf_valid():
         return jsonify({"error": "csrf_failed"}), 400
     payload = request.get_json(silent=True) or {}
@@ -550,6 +562,8 @@ def monetization_status():
     user = current_user()
     if not user:
         return jsonify({"error": "authentication_required"}), 401
+    if user.get("role") != "seller":
+        return jsonify({"error": "seller_account_required"}), 403
     # ends_at is stored as an ISO-8601 string, so it must be compared with an
     # ISO-8601 "now": SQLite's CURRENT_TIMESTAMP uses a different format and
     # sorts incorrectly against ISO values within the same day.
