@@ -881,3 +881,71 @@
   .seller-price-review { background: #052E2B; border-color: #047857; color: #A7F3D0; }
   .seller-price-review.is-attention { background: #33220A; border-color: #92400E; color: #FDE68A; }
 }
+
+
+/* Mobile-first product photography: visible camera input and immediate preview. */
+.seller-product-photo-field {
+  display: grid;
+  gap: .55rem;
+  padding: .9rem;
+  border: 1px solid var(--color-primary-line, #A5F3FC);
+  border-radius: 14px;
+  background: var(--color-primary-soft, #ECFEFF);
+}
+.seller-product-photo-field input[type="file"] {
+  min-height: 52px !important;
+  padding: .55rem !important;
+  border: 1px dashed var(--color-primary, #0E7490) !important;
+  background: var(--color-surface, #fff) !important;
+}
+.seller-product-image-preview {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  padding: .65rem;
+  border: 1px solid var(--color-line-soft, #E2E8F0);
+  border-radius: 13px;
+  background: var(--color-surface, #fff);
+}
+.seller-product-image-preview[hidden] { display: none !important; }
+.seller-product-image-preview img {
+  width: 76px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: var(--color-surface-2, #F8FAFC);
+}
+.seller-product-image-preview span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-muted, #64748B);
+  font-size: .75rem;
+}
+.seller-product-image-preview button {
+  min-height: 42px;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .seller-console .stack-form input,
+  .seller-console .stack-form select,
+  .seller-console .stack-form textarea {
+    font-size: 16px;
+  }
+  .seller-product-photo-field input[type="file"] {
+    min-height: 54px !important;
+    font-size: 16px !important;
+  }
+  .seller-product-image-preview {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .seller-product-image-preview img {
+    width: 64px;
+    height: 64px;
+  }
+  .seller-product-image-preview button {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .seller-dialog-footer .button { min-height: 52px; }
+}
