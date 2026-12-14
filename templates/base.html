@@ -14,7 +14,7 @@
   {# ── Security ── #}
   <meta name="csp-nonce" content="{{ csp_nonce() }}">
   <meta http-equiv="Permissions-Policy"
-        content="camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()">
+        content="camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), interest-cohort=()">
   <meta name="referrer" content="strict-origin-when-cross-origin">
 
   {# ── PWA ── #}
