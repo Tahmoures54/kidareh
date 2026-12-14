@@ -25,14 +25,13 @@ PACKAGES = [
 ]
 
 TAG_PACKAGES = [
-    {"id": "listing_tag_sale", "name": "تگ حراج", "price": 19000, "days": 7, "icon": "🔥", "tag": "جلب توجه", "label": "حراج", "description": "برای کالایی که می‌خواهید با پیشنهاد قیمتی جذاب‌تر معرفی کنید.", "features": ["نمایش تگ روی همان کالا", "اعتبار ۷ روزه", "حذف خودکار پس از پایان اعتبار"]},
-    {"id": "listing_tag_special", "name": "تگ فروش ویژه", "price": 29000, "days": 7, "icon": "⭐", "tag": "ویژه", "label": "فروش ویژه", "description": "کالای منتخب خود را با یک نشان واضح و چشم‌گیر معرفی کنید.", "features": ["نمایش تگ روی همان کالا", "اعتبار ۷ روزه", "حذف خودکار پس از پایان اعتبار"]},
-    {"id": "listing_tag_discount", "name": "تگ تخفیف‌دار", "price": 15000, "days": 7, "icon": "％", "tag": "اقتصادی", "label": "تخفیف‌دار", "description": "به خریدار نشان دهید برای این کالا تخفیف در نظر گرفته‌اید.", "features": ["نمایش تگ روی همان کالا", "اعتبار ۷ روزه", "حذف خودکار پس از پایان اعتبار"]},
+    {"id": "listing_tag_sale", "name": "تگ حراج", "price": 19000, "days": 30, "icon": "🔥", "tag": "جلب توجه", "label": "حراج", "description": "اعتبار قابل مصرف برای کالاهای فروشگاه؛ هر برچسب پس از اعمال ۳۰ روز فعال می‌ماند.", "features": ["خرید تعداد دلخواه", "مصرف یک اعتبار هنگام اعمال روی کالا", "اعتبار ۳۰ روزه پس از اعمال و حذف خودکار"]},
+    {"id": "listing_tag_special", "name": "تگ فروش ویژه", "price": 29000, "days": 30, "icon": "⭐", "tag": "ویژه", "label": "فروش ویژه", "description": "اعتبار قابل مصرف برای کالاهای فروشگاه؛ هر برچسب پس از اعمال ۳۰ روز فعال می‌ماند.", "features": ["خرید تعداد دلخواه", "مصرف یک اعتبار هنگام اعمال روی کالا", "اعتبار ۳۰ روزه پس از اعمال و حذف خودکار"]},
+    {"id": "listing_tag_discount", "name": "تگ تخفیف‌دار", "price": 15000, "days": 30, "icon": "％", "tag": "اقتصادی", "label": "تخفیف‌دار", "description": "اعتبار قابل مصرف برای کالاهای فروشگاه؛ هر برچسب پس از اعمال ۳۰ روز فعال می‌ماند.", "features": ["خرید تعداد دلخواه", "مصرف یک اعتبار هنگام اعمال روی کالا", "اعتبار ۳۰ روزه پس از اعمال و حذف خودکار"]},
 ]
 TAG_LABELS = {p["id"]: p["label"] for p in TAG_PACKAGES}
 BANNER_PACKAGE_ID = "store_banner_24h"
 BANNER_SLOT_LIMIT = 10
-BANNER_RESERVATION_HOURS = 2
 BANNER_CAMPAIGNS = {
     "always_on": "بنر عمومی کی‌داره",
     "spring": "جشنواره بهاره",
@@ -44,26 +43,65 @@ BANNER_CAMPAIGNS = {
 BANNER_PACKAGE = next(package for package in PACKAGES if package["id"] == BANNER_PACKAGE_ID)
 
 
-def _reserve_banner_slot(db, order_id: int, now: str) -> int | None:
-    """Atomically reserve one of the ten banner positions before checkout."""
-    expires = (datetime.fromisoformat(now) + timedelta(hours=BANNER_RESERVATION_HOURS)).isoformat()
-    for slot_no in range(1, BANNER_SLOT_LIMIT + 1):
-        result = db.execute(
-            """UPDATE monetization_banner_slots
-               SET order_id=?, expires_at=?
-               WHERE slot_no=? AND (expires_at='' OR expires_at<=?)""",
-            (order_id, expires, slot_no, now),
+def _process_banner_queue(db, now: str) -> None:
+    """Expire completed banners and promote paid queue entries into free slots."""
+    db.execute("UPDATE store_promotions SET status='expired' WHERE status='active' AND ends_at<=?", (now,))
+    db.execute("UPDATE monetization_banner_slots SET order_id=NULL, expires_at='' WHERE expires_at<>'' AND expires_at<=?", (now,))
+    free_slots = db.execute(
+        "SELECT slot_no FROM monetization_banner_slots WHERE order_id IS NULL OR expires_at='' ORDER BY slot_no"
+    ).fetchall()
+    for free in free_slots:
+        queued = db.execute(
+            """SELECT id, store_id, user_id, campaign_key FROM monetization_orders
+               WHERE package_id=? AND status='queued' ORDER BY paid_at ASC, id ASC LIMIT 1""",
+            (BANNER_PACKAGE_ID,),
+        ).fetchone()
+        if not queued:
+            break
+        claim = db.execute("UPDATE monetization_orders SET status='activating' WHERE id=? AND status='queued'", (queued["id"],))
+        if claim.rowcount != 1:
+            continue
+        ends = (datetime.fromisoformat(now) + timedelta(hours=24)).isoformat()
+        assigned = db.execute(
+            """UPDATE monetization_banner_slots SET order_id=?, expires_at=?
+               WHERE slot_no=? AND (order_id IS NULL OR expires_at='' OR expires_at<=?)""",
+            (queued["id"], ends, free["slot_no"], now),
         )
-        if result.rowcount == 1:
-            return slot_no
-    return None
+        if assigned.rowcount != 1:
+            db.execute("UPDATE monetization_orders SET status='queued' WHERE id=? AND status='activating'", (queued["id"],))
+            continue
+        db.execute(
+            """INSERT INTO store_promotions
+               (store_id,user_id,package_id,starts_at,ends_at,status,campaign_key,banner_slot_no)
+               VALUES (?,?,?,?,?,'active',?,?)""",
+            (queued["store_id"], queued["user_id"], BANNER_PACKAGE_ID, now, ends, queued["campaign_key"], free["slot_no"]),
+        )
+        db.execute("UPDATE monetization_orders SET status='active', banner_slot_no=? WHERE id=? AND status='activating'", (free["slot_no"], queued["id"]))
 
 
-def _release_banner_slot(db, order_id: int, now: str) -> None:
-    db.execute(
-        "UPDATE monetization_banner_slots SET order_id=NULL, expires_at='' WHERE order_id=? AND expires_at>?",
-        (order_id, now),
-    )
+def _banner_wait_estimate(db, now: str) -> dict:
+    """Estimate the next available start using active slot expirations and FIFO orders."""
+    _process_banner_queue(db, now)
+    slots = db.execute(
+        "SELECT expires_at FROM monetization_banner_slots WHERE order_id IS NOT NULL AND expires_at>?",
+        (now,),
+    ).fetchall()
+    queued_count = db.execute(
+        "SELECT COUNT(*) AS n FROM monetization_orders WHERE package_id=? AND status='queued'",
+        (BANNER_PACKAGE_ID,),
+    ).fetchone()["n"]
+    releases = sorted(datetime.fromisoformat(row["expires_at"]) for row in slots)
+    for _ in range(queued_count):
+        if not releases:
+            break
+        next_release = releases.pop(0) + timedelta(hours=24)
+        releases.append(next_release)
+        releases.sort()
+    if not releases:
+        return {"queued": queued_count, "estimated_start_at": now, "estimated_wait_minutes": 0}
+    estimate = releases[0]
+    return {"queued": queued_count, "estimated_start_at": estimate.isoformat(),
+            "estimated_wait_minutes": max(0, int((estimate - datetime.fromisoformat(now)).total_seconds() // 60))}
 
 def ensure_tables():
     with get_connection() as db:
@@ -80,12 +118,23 @@ def ensure_tables():
             db.execute("ALTER TABLE monetization_orders ADD COLUMN campaign_key TEXT NOT NULL DEFAULT ''")
         if "banner_slot_no" not in order_columns:
             db.execute("ALTER TABLE monetization_orders ADD COLUMN banner_slot_no INTEGER")
+        if "quantity" not in order_columns:
+            db.execute("ALTER TABLE monetization_orders ADD COLUMN quantity INTEGER NOT NULL DEFAULT 1")
+        db.execute("""CREATE TABLE IF NOT EXISTS tag_credit_lots (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, store_id INTEGER NOT NULL,
+            package_id TEXT NOT NULL, source_order_id INTEGER NOT NULL UNIQUE,
+            quantity_remaining INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS tag_credit_ledger (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, store_id INTEGER NOT NULL,
+            package_id TEXT NOT NULL, delta INTEGER NOT NULL, reason TEXT NOT NULL,
+            listing_id INTEGER, order_id INTEGER, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
         db.execute("""CREATE TABLE IF NOT EXISTS listing_tags (
             id INTEGER PRIMARY KEY AUTOINCREMENT, listing_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
             tag_type TEXT NOT NULL, starts_at TEXT NOT NULL, ends_at TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'active', order_id INTEGER NOT NULL,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
-        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_listing_tags_order ON listing_tags(order_id)")
+        db.execute("DROP INDEX IF EXISTS idx_listing_tags_order")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_listing_tags_order ON listing_tags(order_id)")
         db.execute("UPDATE listing_tags SET status='expired' WHERE status='active' AND ends_at<?", (datetime.now(timezone.utc).isoformat(),))
         db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_monetization_gateway_ref ON monetization_orders(gateway_ref) WHERE gateway_ref <> ''")
         db.execute("""CREATE TABLE IF NOT EXISTS store_promotions (
@@ -111,6 +160,10 @@ def ensure_tables():
         if "featured_until" not in listing_columns:
             db.execute("ALTER TABLE listings ADD COLUMN featured_until TEXT NOT NULL DEFAULT ''")
         now = datetime.now(timezone.utc).isoformat()
+        # Clear legacy pre-payment reservations while migrating to paid FIFO queueing.
+        db.execute("""UPDATE monetization_banner_slots SET order_id=NULL, expires_at=''
+                      WHERE order_id IN (SELECT id FROM monetization_orders
+                                         WHERE package_id=? AND status='pending')""", (BANNER_PACKAGE_ID,))
         db.execute("UPDATE listings SET featured=0 WHERE featured=1 AND featured_until<>'' AND featured_until<?", (now,))
         db.execute("UPDATE store_promotions SET status='expired' WHERE status='active' AND ends_at<?", (now,))
 
@@ -153,15 +206,17 @@ def zibal_request(url: str, payload: dict) -> dict:
 def packages():
     now = datetime.now(timezone.utc).isoformat()
     with get_connection() as db:
+        _process_banner_queue(db, now)
         occupied = db.execute(
-            "SELECT COUNT(*) AS count FROM monetization_banner_slots WHERE expires_at>?",
+            "SELECT COUNT(*) AS count FROM monetization_banner_slots WHERE order_id IS NOT NULL AND expires_at>?",
             (now,),
         ).fetchone()["count"]
+        wait = _banner_wait_estimate(db, now)
     return jsonify({
         "items": PACKAGES + TAG_PACKAGES,
         "tag_items": TAG_PACKAGES,
         "banner_campaigns": BANNER_CAMPAIGNS,
-        "banner_capacity": {"limit": BANNER_SLOT_LIMIT, "occupied": occupied, "available": max(0, BANNER_SLOT_LIMIT - occupied)},
+        "banner_capacity": {"limit": BANNER_SLOT_LIMIT, "occupied": occupied, "available": max(0, BANNER_SLOT_LIMIT - occupied), **wait},
         "currency": "تومان",
         "payment_enabled": bool(zibal_merchant()),
     })
@@ -180,7 +235,15 @@ def my_listings_for_tags():
                FROM listings l WHERE l.owner_id=? ORDER BY l.id DESC LIMIT 100""",
             (now, now, user["id"]),
         ).fetchall()
-    return jsonify({"items": [dict(row) for row in rows], "tag_labels": TAG_LABELS})
+    with get_connection() as db:
+        credits = db.execute(
+            """SELECT package_id, SUM(quantity_remaining) AS quantity
+               FROM tag_credit_lots WHERE user_id=? AND quantity_remaining>0
+               GROUP BY package_id""",
+            (user["id"],),
+        ).fetchall()
+    return jsonify({"items": [dict(row) for row in rows], "tag_labels": TAG_LABELS,
+                    "tag_credits": {row["package_id"]: row["quantity"] for row in credits}})
 
 
 @bp.get("/api/monetization/orders")
@@ -189,7 +252,7 @@ def my_orders():
     if not user:
         return jsonify({"error": "authentication_required"}), 401
     with get_connection() as db:
-        rows = db.execute("SELECT id, package_id, campaign_key, amount_toman, status, created_at, paid_at FROM monetization_orders WHERE user_id=? ORDER BY id DESC LIMIT 30", (user["id"],)).fetchall()
+        rows = db.execute("SELECT id, package_id, campaign_key, quantity, amount_toman, status, created_at, paid_at FROM monetization_orders WHERE user_id=? ORDER BY id DESC LIMIT 30", (user["id"],)).fetchall()
     return jsonify({"items": [dict(r) for r in rows]})
 
 @bp.post("/api/monetization/orders")
@@ -208,8 +271,15 @@ def create_order():
         return jsonify({"error": "invalid_package", "message": "بسته انتخاب‌شده معتبر نیست."}), 400
     if not zibal_merchant():
         return jsonify({"error": "payment_unavailable", "message": "درگاه زیبال پیکربندی نشده است."}), 503
-    listing_id = payload.get("listing_id")
+    listing_id = None
     is_listing_tag = package["id"] in TAG_LABELS
+    try:
+        quantity = int(payload.get("quantity", 1)) if is_listing_tag else 1
+    except (TypeError, ValueError):
+        return jsonify({"error": "invalid_quantity", "message": "تعداد اعتبار معتبر نیست."}), 400
+    if is_listing_tag and not 1 <= quantity <= 500:
+        return jsonify({"error": "invalid_quantity", "message": "تعداد هر سفارش باید بین ۱ تا ۵۰۰ باشد."}), 400
+    amount_toman = package["price"] * quantity
     campaign_key = str(payload.get("campaign_key") or "").strip()
     if package["id"] == BANNER_PACKAGE_ID:
         if campaign_key not in BANNER_CAMPAIGNS:
@@ -220,40 +290,19 @@ def create_order():
         store = db.execute("SELECT id FROM stores WHERE owner_id=?", (user["id"],)).fetchone()
         if not store:
             return jsonify({"error": "store_required", "message": "ابتدا از بخش فروشگاه من، فروشگاه خود را بسازید."}), 409
-        if is_listing_tag:
-            try:
-                listing_id = int(listing_id)
-            except (TypeError, ValueError):
-                return jsonify({"error": "listing_required", "message": "ابتدا کالایی را که می‌خواهید تگ بخورد انتخاب کنید."}), 400
-            listing = db.execute("SELECT id, store_id FROM listings WHERE id=? AND owner_id=?", (listing_id, user["id"])).fetchone()
-            if not listing:
-                return jsonify({"error": "listing_forbidden", "message": "فقط می‌توانید برای کالای خودتان تگ بخرید."}), 403
-            if not listing["store_id"]:
-                return jsonify({"error": "store_required", "message": "کالا باید به فروشگاه شما متصل باشد."}), 409
-            store_id = listing["store_id"]
-        else:
-            listing_id = None
-            store_id = store["id"]
+        store_id = store["id"]
         cursor = db.execute(
             """INSERT INTO monetization_orders
-               (user_id, store_id, package_id, listing_id, amount_toman, status, campaign_key)
-               VALUES (?, ?, ?, ?, ?, 'pending', ?) RETURNING id""",
-            (user["id"], store_id, package["id"], listing_id, package["price"], campaign_key),
+               (user_id, store_id, package_id, listing_id, amount_toman, status, campaign_key, quantity)
+               VALUES (?, ?, ?, ?, ?, 'pending', ?, ?) RETURNING id""",
+            (user["id"], store_id, package["id"], listing_id, amount_toman, campaign_key, quantity),
         )
         order_id = cursor.fetchone()["id"]
-        if package["id"] == BANNER_PACKAGE_ID:
-            slot_no = _reserve_banner_slot(db, order_id, datetime.now(timezone.utc).isoformat())
-            if slot_no is None:
-                db.execute("UPDATE monetization_orders SET status='capacity_full' WHERE id=?", (order_id,))
-                return jsonify({
-                    "error": "banner_capacity_full",
-                    "message": "ظرفیت ۱۰ بنر کی‌داره تکمیل است. پس از آزادشدن جایگاه دوباره تلاش کنید.",
-                }), 409
-            db.execute("UPDATE monetization_orders SET banner_slot_no=? WHERE id=?", (slot_no, order_id))
+        # Banner capacity is not reserved before payment; a paid order joins the FIFO queue.
     callback_url = url_for("monetization.payment_callback", order_id=order_id, _external=True)
     try:
         result = zibal_request(ZIBAL_REQUEST_URL, {
-            "amount": package["price"] * 10,
+            "amount": amount_toman * 10,
             "callbackUrl": callback_url,
             "orderId": f"kidareh-{order_id}",
             "description": f"خرید {package['name']} از کی‌داره - سفارش {order_id}",
@@ -272,7 +321,6 @@ def create_order():
     except RuntimeError as exc:
         with get_connection() as db:
             db.execute("UPDATE monetization_orders SET status='failed' WHERE id=? AND status='pending'", (order_id,))
-            _release_banner_slot(db, order_id, datetime.now(timezone.utc).isoformat())
         # The merchant is configured (the pre-check above passed), so the failure
         # is in the gateway call itself, not in the configuration. Returning
         # "payment_unavailable" here would be misleading: monitoring and users
@@ -299,13 +347,16 @@ def payment_callback():
                 ).fetchone()
                 if matching:
                     db.execute("UPDATE monetization_orders SET status='cancelled' WHERE id=?", (order_id,))
-                    _release_banner_slot(db, order_id, now_cancelled)
         return redirect(url_for("pages.monetization_page", payment="cancelled"))
     if not order_id or not track_id or not track_id.isdigit():
         return redirect(url_for("pages.monetization_page", payment="unverified"))
     with get_connection() as db:
         order = db.execute("SELECT * FROM monetization_orders WHERE id=?", (order_id,)).fetchone()
-    if not order or order["status"] != "pending" or str(order["gateway_code"]) != track_id:
+    if not order or str(order["gateway_code"]) != track_id:
+        return redirect(url_for("pages.monetization_page", payment="unverified"))
+    if order["status"] in ("queued", "active"):
+        return redirect(url_for("pages.seller_tags_page", payment="queued" if order["status"] == "queued" else "success", campaign="banner"))
+    if order["status"] != "pending":
         return redirect(url_for("pages.monetization_page", payment="unverified"))
     package = next((p for p in PACKAGES + TAG_PACKAGES if p["id"] == order["package_id"]), None)
     if not package:
@@ -344,33 +395,20 @@ def payment_callback():
         if updated.rowcount != 1:
             return redirect(url_for("pages.monetization_page", payment="unverified"))
         if package["id"] == BANNER_PACKAGE_ID:
-            slot_no = order["banner_slot_no"]
-            slot = db.execute(
-                "SELECT slot_no FROM monetization_banner_slots WHERE slot_no=? AND order_id=? AND expires_at>?",
-                (slot_no, order_id, starts),
-            ).fetchone() if slot_no else None
-            if not slot:
-                db.execute("UPDATE monetization_orders SET status='paid_unfulfilled' WHERE id=?", (order_id,))
-                current_app.logger.error("Paid banner order %s lost its reserved slot; manual refund required", order_id)
-                return redirect(url_for("pages.monetization_page", payment="unfulfilled"))
-            db.execute(
-                "UPDATE monetization_banner_slots SET expires_at=? WHERE slot_no=? AND order_id=?",
-                (ends, slot_no, order_id),
-            )
-            db.execute(
-                """INSERT INTO store_promotions
-                   (store_id,user_id,package_id,starts_at,ends_at,status,campaign_key,banner_slot_no)
-                   VALUES (?,?,?,?,?,'active',?,?)""",
-                (order["store_id"], order["user_id"], package["id"], starts, ends, order["campaign_key"], slot_no),
-            )
+            db.execute("UPDATE monetization_orders SET status='queued', paid_at=? WHERE id=? AND status='paid'", (starts, order_id))
+            _process_banner_queue(db, starts)
         elif package["id"] in TAG_LABELS:
-            if not order["listing_id"]:
-                db.execute("UPDATE monetization_orders SET status='failed' WHERE id=?", (order_id,))
-                return redirect(url_for("pages.monetization_page", payment="unverified"))
-            db.execute("UPDATE listing_tags SET status='replaced' WHERE listing_id=? AND status='active'", (order["listing_id"],))
             db.execute(
-                "INSERT INTO listing_tags (listing_id,user_id,tag_type,starts_at,ends_at,status,order_id) VALUES (?,?,?,?,?,'active',?)",
-                (order["listing_id"], order["user_id"], package["id"], starts, ends, order_id),
+                """INSERT INTO tag_credit_lots
+                   (user_id,store_id,package_id,source_order_id,quantity_remaining)
+                   VALUES (?,?,?,?,?)""",
+                (order["user_id"], order["store_id"], package["id"], order_id, int(order["quantity"] or 1)),
+            )
+            db.execute(
+                """INSERT INTO tag_credit_ledger
+                   (user_id,store_id,package_id,delta,reason,order_id)
+                   VALUES (?,?,?,?,?,?)""",
+                (order["user_id"], order["store_id"], package["id"], int(order["quantity"] or 1), "purchase", order_id),
             )
         else:
             db.execute(
@@ -384,8 +422,62 @@ def payment_callback():
         if package["id"] in ("trial_boost_3d", "search_boost_7d", "search_boost_30d", "visibility_bundle_7d"):
             db.execute("UPDATE listings SET featured=1, featured_until=? WHERE store_id=?", (ends, order["store_id"]))
     if package["id"] == BANNER_PACKAGE_ID:
-        return redirect(url_for("pages.seller_tags_page", payment="success", campaign="banner"))
+        with get_connection() as db:
+            final_order = db.execute("SELECT status FROM monetization_orders WHERE id=?", (order_id,)).fetchone()
+        return redirect(url_for("pages.seller_tags_page", payment="success" if final_order and final_order["status"] == "active" else "queued", campaign="banner"))
     return redirect(url_for("pages.seller_tags_page", payment="success") if package["id"] in TAG_LABELS else url_for("pages.monetization_page", payment="success"))
+
+@bp.post("/api/listing-tags/apply")
+def apply_listing_tag():
+    user = current_user()
+    if not user:
+        return jsonify({"error": "authentication_required"}), 401
+    if not csrf_valid():
+        return jsonify({"error": "csrf_failed"}), 400
+    payload = request.get_json(silent=True) or {}
+    try:
+        listing_id = int(payload.get("listing_id"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "listing_required", "message": "کالا را انتخاب کنید."}), 400
+    package_id = str(payload.get("package_id") or "")
+    if package_id not in TAG_LABELS:
+        return jsonify({"error": "invalid_tag", "message": "نوع برچسب معتبر نیست."}), 400
+    now = datetime.now(timezone.utc)
+    starts = now.isoformat()
+    ends = (now + timedelta(days=30)).isoformat()
+    with get_connection() as db:
+        listing = db.execute("SELECT id, store_id FROM listings WHERE id=? AND owner_id=?", (listing_id, user["id"])).fetchone()
+        if not listing or not listing["store_id"]:
+            return jsonify({"error": "listing_forbidden", "message": "فقط کالای متعلق به فروشگاه خودتان را می‌توانید برچسب بزنید."}), 403
+        active = db.execute(
+            "SELECT id FROM listing_tags WHERE listing_id=? AND status='active' AND ends_at>? LIMIT 1",
+            (listing_id, starts),
+        ).fetchone()
+        if active:
+            return jsonify({"error": "tag_already_active", "message": "این کالا هنوز برچسب فعال دارد."}), 409
+        lot = db.execute(
+            """SELECT id, source_order_id FROM tag_credit_lots
+               WHERE user_id=? AND store_id=? AND package_id=? AND quantity_remaining>0
+               ORDER BY created_at ASC, id ASC LIMIT 1""",
+            (user["id"], listing["store_id"], package_id),
+        ).fetchone()
+        if not lot:
+            return jsonify({"error": "insufficient_tag_credit", "message": "اعتبار این نوع برچسب کافی نیست. ابتدا اعتبار تهیه کنید."}), 409
+        consumed = db.execute("UPDATE tag_credit_lots SET quantity_remaining=quantity_remaining-1 WHERE id=? AND quantity_remaining>0", (lot["id"],))
+        if consumed.rowcount != 1:
+            return jsonify({"error": "insufficient_tag_credit", "message": "اعتبار برچسب در دسترس نیست؛ دوباره تلاش کنید."}), 409
+        db.execute(
+            """INSERT INTO listing_tags (listing_id,user_id,tag_type,starts_at,ends_at,status,order_id)
+               VALUES (?,?,?,?,?,'active',?)""",
+            (listing_id, user["id"], package_id, starts, ends, lot["source_order_id"]),
+        )
+        db.execute(
+            """INSERT INTO tag_credit_ledger (user_id,store_id,package_id,delta,reason,listing_id,order_id)
+               VALUES (?,?,?,?,?,?,?)""",
+            (user["id"], listing["store_id"], package_id, -1, "apply", listing_id, lot["source_order_id"]),
+        )
+    return jsonify({"success": True, "ends_at": ends, "message": "برچسب با موفقیت برای ۳۰ روز فعال شد."})
+
 
 @bp.get("/api/monetization/status")
 def monetization_status():
@@ -397,6 +489,7 @@ def monetization_status():
     # sorts incorrectly against ISO values within the same day.
     now = datetime.now(timezone.utc).isoformat()
     with get_connection() as db:
+        _process_banner_queue(db, now)
         store = db.execute("SELECT id, badge_until FROM stores WHERE owner_id=?", (user["id"],)).fetchone()
         promos = db.execute(
             """SELECT package_id, campaign_key, banner_slot_no, starts_at, ends_at
@@ -404,8 +497,22 @@ def monetization_status():
                WHERE user_id=? AND status='active' AND ends_at>? ORDER BY ends_at DESC""",
             (user["id"], now),
         ).fetchall()
+    with get_connection() as db:
+        queued = db.execute(
+            """SELECT id, campaign_key, paid_at, amount_toman
+               FROM monetization_orders WHERE user_id=? AND package_id=? AND status='queued'
+               ORDER BY paid_at ASC, id ASC""",
+            (user["id"], BANNER_PACKAGE_ID),
+        ).fetchall()
+        credits = db.execute(
+            """SELECT package_id, SUM(quantity_remaining) AS quantity
+               FROM tag_credit_lots WHERE user_id=? AND quantity_remaining>0 GROUP BY package_id""",
+            (user["id"],),
+        ).fetchall()
     return jsonify({
         "store": dict(store) if store else None,
+        "tag_credits": {row["package_id"]: row["quantity"] for row in credits},
+        "banner_queue": [dict(row) for row in queued],
         "promotions": [
             {**dict(p), "campaign_label": BANNER_CAMPAIGNS.get(p["campaign_key"], "")}
             for p in promos
@@ -417,6 +524,8 @@ def monetization_status():
 def sponsored_stores():
     city = request.args.get("city", "").strip()[:60]
     now = datetime.now(timezone.utc).isoformat()
+    with get_connection() as db:
+        _process_banner_queue(db, now)
     sql = """SELECT s.id, s.name, s.city, s.description, p.package_id, p.ends_at,
                     p.campaign_key, p.banner_slot_no,
                     (SELECT l.image_path FROM listings l
