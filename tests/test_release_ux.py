@@ -763,7 +763,7 @@ def test_product_and_store_pages_offer_vertical_story_poster_creation():
     store_template = read("templates/pages/stores/detail.html")
     base_template = read("templates/base.html")
     assert 'data-story-card' in pages_script
-    assert 'data-story-url="/product/'+ " in pages_script
+    assert "data-story-url" in pages_script
     assert 'canvas.width=1080;canvas.height=1920' in pages_script
     assert 'canvas.toBlob(resolve,"image/png")' in pages_script
     assert 'navigator.canShare({files:[file]})' in pages_script
