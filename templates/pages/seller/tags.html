@@ -104,7 +104,7 @@
     <p>{{ package.description }}</p>
     <div class="tag-product-price">
       {{ "{:,}".format(package.price) }}
-      <small>تومان · {{ package.days }} روز</small>
+      <small>تومان برای هر اعتبار · ۳۰ روز پس از اعمال</small>
     </div>
     <ul>
       {% for feature in package.features %}
@@ -112,13 +112,11 @@
       {% endfor %}
     </ul>
     <label class="tag-select">
-      برای کدام کالا؟
-      <select class="tag-listing-select" aria-label="انتخاب کالا برای {{ package.name }}">
-        <option value="">در حال بارگذاری کالاها…</option>
-      </select>
+      تعداد اعتبار برای خرید
+      <input class="tag-quantity-input" type="number" min="1" max="500" value="1" inputmode="numeric" aria-label="تعداد اعتبار {{ package.name }}">
     </label>
     <button class="button button-primary tag-buy-button" type="button" data-package="{{ package.id }}">
-      انتخاب کالا و پرداخت
+      خرید اعتبار
     </button>
   </article>
   {% endfor %}
@@ -147,14 +145,14 @@
       خرید و فعال‌سازی خودکار
     </button>
   </div>
-  <p class="tag-banner-note">مدت نمایش از زمان تأیید پرداخت محاسبه می‌شود. اگر ظرفیت تکمیل باشد، پیش از رفتن به درگاه امکان خرید بسته نمی‌دهیم.</p>
+  <p class="tag-banner-note">اگر هر ۱۰ جایگاه پر باشد، پیش از پرداخت زمان تخمینی شروع نمایش را می‌بینی. پس از پرداخت موفق، سفارش به صف قطعی می‌رود و با آزاد شدن جایگاه خودکار فعال می‌شود. ۲۴ ساعت نمایش از لحظه فعال‌سازی محاسبه می‌شود.</p>
 </section>
 
 <p id="bannerBuyStatus" class="tag-buy-status" role="status" aria-live="polite"></p>
 
 <section class="tag-owned-panel page-panel" id="myStoreBannerPanel">
-  <h2>بنرهای فعال فروشگاه من</h2>
-  <p class="muted-copy">وضعیت کمپین‌های خریداری‌شده و زمان پایان نمایش را اینجا می‌بینی.</p>
+  <h2>بنرهای من و صف انتظار</h2>
+  <p class="muted-copy">وضعیت بنرهای فعال و سفارش‌های پرداخت‌شده در صف انتظار را اینجا می‌بینی.</p>
   <div id="storeBannerOwned" class="tag-owned-list" aria-busy="true">در حال بارگذاری…</div>
 </section>
 
