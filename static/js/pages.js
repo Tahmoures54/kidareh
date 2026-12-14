@@ -197,8 +197,10 @@
       more.onclick=()=>loadStores(container, query, {append:true, city});
       more.style.display=(!coords && state.hasMore)?"block":"none";
       const nearbyStatus=document.querySelector("#storeNearbyStatus");
-      if(nearbyStatus && coords) nearbyStatus.textContent="مرتب‌شده از نزدیک‌ترین فروشگاه · شعاع "+fmt.format(data.radius_km||radius)+" کیلومتر";
-      else if(nearbyStatus && !coords) nearbyStatus.textContent="با اجازهٔ شما، فروشگاه‌ها بر اساس فاصله مرتب می‌شوند.";
+      if(nearbyStatus && coords) {
+        nearbyStatus.textContent="مرتب‌شده از نزدیک‌ترین فروشگاه · شعاع "+fmt.format(data.radius_km||radius)+" کیلومتر";
+        if(data.results_limited) nearbyStatus.textContent+=" · نتایج پرتراکم محدود شده‌اند؛ شعاع را کمتر کنید تا نزدیک‌ترین گزینه‌ها دقیق‌تر بررسی شوند.";
+      } else if(nearbyStatus && !coords) nearbyStatus.textContent="با اجازهٔ شما، فروشگاه‌ها بر اساس فاصله مرتب می‌شوند.";
     }catch(e){if(!append) target.innerHTML='<div class="empty-page-state">'+escapeHTML(e.message)+'</div>';}
   }
   async function initStores(){
