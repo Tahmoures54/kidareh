@@ -645,6 +645,10 @@ def _initialize_schema_v1() -> None:
             connection.execute("ALTER TABLE listings ADD COLUMN availability_status TEXT NOT NULL DEFAULT 'ask'")
         if "price_updated_at" not in columns:
             connection.execute("ALTER TABLE listings ADD COLUMN price_updated_at TEXT NOT NULL DEFAULT ''")
+        if "stock_quantity" not in columns:
+            connection.execute("ALTER TABLE listings ADD COLUMN stock_quantity INTEGER")
+        if "low_stock_threshold" not in columns:
+            connection.execute("ALTER TABLE listings ADD COLUMN low_stock_threshold INTEGER NOT NULL DEFAULT 2")
         connection.execute("UPDATE listings SET price_updated_at = created_at WHERE price_updated_at = ''")
         connection.execute("""
             CREATE TABLE IF NOT EXISTS users (
@@ -704,6 +708,20 @@ def _initialize_schema_v1() -> None:
             "CREATE INDEX IF NOT EXISTS idx_stores_geo ON stores(latitude, longitude) "
             "WHERE latitude IS NOT NULL AND longitude IS NOT NULL"
         )
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS seller_transactions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                store_id INTEGER NOT NULL,
+                owner_id INTEGER NOT NULL,
+                kind TEXT NOT NULL CHECK(kind IN ('sale', 'expense')),
+                amount INTEGER NOT NULL CHECK(amount > 0),
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(store_id) REFERENCES stores(id) ON DELETE CASCADE,
+                FOREIGN KEY(owner_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
+        connection.execute("CREATE INDEX IF NOT EXISTS idx_seller_transactions_owner_date ON seller_transactions(owner_id, created_at DESC, id DESC)")
         connection.execute("""
             CREATE TABLE IF NOT EXISTS store_follows (
                 user_id INTEGER NOT NULL,
