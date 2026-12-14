@@ -324,6 +324,9 @@ def terms_page():
 
 @bp.get("/login")
 def login_page():
+    user = current_user()
+    if user:
+        return redirect("/seller" if user.get("role") == "seller" else "/account")
     return render_marketplace_page("pages/auth/login.html")
 
 
