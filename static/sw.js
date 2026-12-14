@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_VERSION = "v10";
+const CACHE_VERSION = "v11";
 const ASSETS_CACHE  = "kidareh-assets-v1";          // پایدار برای فونت/آیکون
 const SHELL_CACHE   = `kidareh-shell-${CACHE_VERSION}`;
 const KNOWN_CACHES  = [ASSETS_CACHE, SHELL_CACHE];

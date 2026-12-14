@@ -840,3 +840,119 @@
   }
   .home-empty-market-icon { background: #083344; }
 }
+
+
+/* =========================================================
+   Lightweight local-market motion graphic for the homepage hero.
+   Pure CSS + inline SVG: no library, network request, or runtime JS.
+   ========================================================= */
+.home-intro[data-home-carousel] .home-promo-visual { isolation: isolate; }
+.home-intro[data-home-carousel] .home-motion-scene {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: .9;
+}
+.home-intro[data-home-carousel] .home-motion-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: .34;
+}
+.home-intro[data-home-carousel] .home-map-lines {
+  opacity: .28;
+  stroke-dasharray: 4 12;
+}
+.home-intro[data-home-carousel] .home-map-route {
+  animation: kidareh-route-flow 18s linear infinite;
+  filter: drop-shadow(0 0 7px rgba(103,232,249,.42));
+}
+.home-intro[data-home-carousel] .home-map-pin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kidareh-pin-pulse 3.8s ease-in-out infinite;
+}
+.home-intro[data-home-carousel] .home-map-pin-two { animation-delay: .8s; }
+.home-intro[data-home-carousel] .home-map-pin-three { animation-delay: 1.6s; }
+.home-intro[data-home-carousel] .home-motion-chip {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .58rem .85rem;
+  border: 1px solid rgba(255,255,255,.32);
+  border-radius: 999px;
+  background: rgba(5,23,36,.48);
+  color: #F0FDFF;
+  font-size: .78rem;
+  font-weight: 800;
+  box-shadow: 0 10px 28px rgba(0,0,0,.14);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+  animation: kidareh-chip-float 6s ease-in-out infinite;
+}
+.home-intro[data-home-carousel] .home-motion-chip span {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: rgba(103,232,249,.2);
+  color: #A5F3FC;
+  font-size: 1rem;
+}
+.home-intro[data-home-carousel] .home-motion-chip-store {
+  top: 9%;
+  inset-inline-start: 7%;
+}
+.home-intro[data-home-carousel] .home-motion-chip-product {
+  top: 23%;
+  inset-inline-end: 7%;
+  animation-delay: -2.7s;
+}
+.home-intro[data-home-carousel] .home-motion-orbit {
+  position: absolute;
+  top: 13%;
+  left: 50%;
+  width: clamp(72px, 9vw, 112px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(165,243,252,.42);
+  border-radius: 50%;
+  opacity: .55;
+  transform: translateX(-50%);
+  animation: kidareh-orbit-breathe 5s ease-in-out infinite;
+}
+@keyframes kidareh-route-flow {
+  to { stroke-dashoffset: -224; }
+}
+@keyframes kidareh-pin-pulse {
+  0%, 100% { scale: 1; opacity: .88; }
+  50% { scale: 1.2; opacity: 1; }
+}
+@keyframes kidareh-chip-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -8px; }
+}
+@keyframes kidareh-orbit-breathe {
+  0%, 100% { scale: .92; opacity: .35; }
+  50% { scale: 1.08; opacity: .7; }
+}
+.home-intro[data-home-carousel] .home-promo-slide,
+.home-intro[data-home-carousel] .home-promo-controls,
+.home-intro[data-home-carousel] .home-promo-caption { z-index: 2; }
+@media (max-width: 760px) {
+  .home-intro[data-home-carousel] .home-motion-map { opacity: .23; }
+  .home-intro[data-home-carousel] .home-motion-chip { padding: .42rem .62rem; font-size: .68rem; }
+  .home-intro[data-home-carousel] .home-motion-chip-store { top: 4%; inset-inline-start: 4%; }
+  .home-intro[data-home-carousel] .home-motion-chip-product { top: 15%; inset-inline-end: 4%; }
+  .home-intro[data-home-carousel] .home-motion-orbit { top: 8%; width: 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-intro[data-home-carousel] .home-map-route,
+  .home-intro[data-home-carousel] .home-map-pin,
+  .home-intro[data-home-carousel] .home-motion-chip,
+  .home-intro[data-home-carousel] .home-motion-orbit { animation: none; }
+}
