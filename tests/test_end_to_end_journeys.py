@@ -139,9 +139,7 @@ def test_no_two_blueprints_claim_the_same_page(app):
     assert cross_blueprint == {}
 
 
-def test_monetization_page_renders_every_purchasable_package(client, app):
-    from kidareh.routes.monetization import PACKAGES
-
+def test_legacy_monetization_page_redirects_to_unified_seller_center(client, app):
     with app.app_context():
         with get_connection() as connection:
             user_id = connection.execute(
@@ -153,11 +151,15 @@ def test_monetization_page_renders_every_purchasable_package(client, app):
         session["user_id"] = user_id
 
     response = client.get("/monetization")
-    assert response.status_code == 200
-    body = response.get_data(as_text=True)
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/seller/tags")
 
-    for package in PACKAGES:
-        assert f'data-package="{package["id"]}"' in body, package["id"]
+    center = client.get(response.headers["Location"])
+    assert center.status_code == 200
+    body = center.get_data(as_text=True)
+    assert "مرکز فروش کی‌داره" in body
+    assert 'data-package="listing_tag_sale"' in body
+    assert 'data-package="store_banner_24h"' in body
 
 
 def test_auth_endpoints_are_never_cached(client):
