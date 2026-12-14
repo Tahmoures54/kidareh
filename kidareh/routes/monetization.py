@@ -189,7 +189,7 @@ def my_orders():
     if not user:
         return jsonify({"error": "authentication_required"}), 401
     with get_connection() as db:
-        rows = db.execute("SELECT id, package_id, amount_toman, status, created_at, paid_at FROM monetization_orders WHERE user_id=? ORDER BY id DESC LIMIT 30", (user["id"],)).fetchall()
+        rows = db.execute("SELECT id, package_id, campaign_key, amount_toman, status, created_at, paid_at FROM monetization_orders WHERE user_id=? ORDER BY id DESC LIMIT 30", (user["id"],)).fetchall()
     return jsonify({"items": [dict(r) for r in rows]})
 
 @bp.post("/api/monetization/orders")
@@ -376,6 +376,8 @@ def payment_callback():
             db.execute("UPDATE stores SET badge_until=? WHERE id=?", (ends, order["store_id"]))
         if package["id"] in ("trial_boost_3d", "search_boost_7d", "search_boost_30d", "visibility_bundle_7d"):
             db.execute("UPDATE listings SET featured=1, featured_until=? WHERE store_id=?", (ends, order["store_id"]))
+    if package["id"] == BANNER_PACKAGE_ID:
+        return redirect(url_for("pages.seller_tags_page", payment="success", campaign="banner"))
     return redirect(url_for("pages.seller_tags_page", payment="success") if package["id"] in TAG_LABELS else url_for("pages.monetization_page", payment="success"))
 
 @bp.get("/api/monetization/status")
