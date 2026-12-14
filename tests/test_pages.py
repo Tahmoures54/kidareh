@@ -447,3 +447,4 @@ def test_public_store_and_product_pages_expose_social_share_metadata_and_actions
     assert 'data-share-url="/product/' in pages_script
     assert "navigator.share" in pages_script
     assert "navigator.clipboard.writeText(url)" in pages_script
+    assert 'shareStore.dataset.shareTitle="ویترین "+s.name;' in pages_script
