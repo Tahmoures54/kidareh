@@ -205,6 +205,8 @@ def seller_dashboard_page():
     required = _registration_required()
     if required:
         return required
+    if current_user().get("role") != "seller":
+        return redirect("/account")
     return render_marketplace_page("pages/seller/dashboard.html", categories=CATEGORIES)
 
 
