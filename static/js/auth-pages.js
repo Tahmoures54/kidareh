@@ -495,13 +495,14 @@
 
       if (currentStep === "profile") {
         const role = selectedRole();
+        let marketCity = "";
+        try { marketCity = localStorage.getItem("kidareh.marketCity") || ""; }
+        catch (_) { /* A missing browser preference must not block signup. */ }
 
         const payload = {
           name: (form.elements.name?.value || "").trim(),
           role,
-          city: role === "buyer"
-            ? (localStorage.getItem("kidareh.marketCity") || "")
-            : "",
+          city: role === "buyer" ? marketCity : "",
         };
 
         const data = await api("complete-profile", payload);
