@@ -40,6 +40,12 @@
   const feedback = document.querySelector("#authFeedback");
   const tokenMeta = document.querySelector('meta[name="csrf-token"]');
   const buyerDetails = document.querySelector("#buyerDetails");
+  if (isRegister) {
+    const sellerIntent = requestedNext === "/seller" || requestedNext.startsWith("/seller/")
+      || requestedNext === "/monetization";
+    const defaultRole = form.querySelector('input[name="role"][value="' + (sellerIntent ? "seller" : "buyer") + '"]');
+    if (defaultRole) defaultRole.checked = true;
+  }
 
   const stepsIndicator = document.querySelector(
     isRegister ? "#registerStepsIndicator" : "#loginStepsIndicator"
