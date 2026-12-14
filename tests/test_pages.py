@@ -204,6 +204,14 @@ def test_seller_dashboard_has_storefront_first_layout_and_product_actions(monkey
     assert "min-height:48px" in compact
 
 
+def test_seller_account_route_redirects_to_business_center(monkeypatch, tmp_path):
+    client = _setup(monkeypatch, tmp_path, "seller-account-route.sqlite3")
+    _sign_in_test_seller(client)
+    response = client.get("/account")
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/seller")
+
+
 def test_buyer_cannot_open_seller_management_pages(monkeypatch, tmp_path):
     client = _setup(monkeypatch, tmp_path, "buyer-seller-route-guard.sqlite3")
     with app_module.get_connection() as connection:
