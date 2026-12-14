@@ -451,11 +451,17 @@
 
           message("ورود موفق بود؛ در حال انتقال…");
 
-          const destination =
-            requestedNext ||
-            (data.user.role === "seller" ? "/seller" : "/");
-
-          window.location.assign(destination);
+          if (window.KidarehAuth?.redirectForUser) {
+            await window.KidarehAuth.redirectForUser(data.user, requestedNext);
+          } else {
+            const sellerOnly = requestedNext === "/seller"
+              || requestedNext.startsWith("/seller/")
+              || requestedNext === "/monetization";
+            const destination = data.user.role === "seller"
+              ? (requestedNext || "/seller")
+              : (sellerOnly ? "/account" : (requestedNext || "/account"));
+            window.location.assign(destination);
+          }
           return;
         }
 
