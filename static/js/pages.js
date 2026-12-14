@@ -364,7 +364,7 @@
           document.querySelector("#copyStoreAddress")?.addEventListener("click", async () => { try { await navigator.clipboard.writeText(s.address); notify("آدرس کپی شد."); } catch { notify("کپی پشتیبانی نشد."); } });
         } else navHost.innerHTML = "";
       }
-      const shareStore=document.querySelector("#shareStore");if(shareStore){shareStore.dataset.shareUrl="/store/"+s.id;shareStore.dataset.shareTitle="فروشگاه "+s.name;}
+      const shareStore=document.querySelector("#shareStore");if(shareStore){shareStore.dataset.shareUrl="/store/"+s.id;shareStore.dataset.shareTitle="ویترین "+s.name;}
       const follow=document.querySelector("#followStore");follow.textContent=data.following?"✓ دنبال می‌کنی":"♡ دنبال‌کردن فروشگاه";
       follow.addEventListener("click",async()=>{try{const me=await api("/api/auth/me");if(!me.user){notify("برای دنبال‌کردن فروشگاه ابتدا وارد حساب شو.");location.href="/login";return;}const result=await api("/api/stores/"+page.storeId+"/follow",{method:"POST"});follow.textContent=result.following?"✓ دنبال می‌کنی":"♡ دنبال‌کردن فروشگاه";document.querySelector("#storeMeta").textContent=s.city+" · "+fmt.format(s.product_count||0)+" کالا · "+fmt.format(result.follower_count||0)+" دنبال‌کننده";notify(result.following?"فروشگاه به دنبال‌شده‌ها اضافه شد.":"فروشگاه از دنبال‌شده‌ها برداشته شد.");}catch(e){notify(e.message)}});
       const target=document.querySelector("#pageListings");target.innerHTML=(data.items||[]).length?data.items.map(productCard).join(""):'<div class="empty-page-state">این فروشگاه هنوز محصولی ثبت نکرده است.</div>';
@@ -457,7 +457,39 @@
       }
     }catch(e){if(status)status.textContent="وضعیت حساب در دسترس نیست؛ صفحه را تازه‌سازی کنید.";}
   }
+  async function sharePublicPage(button) {
+    const path = button.dataset.shareUrl;
+    if (!path) return;
+    const url = new URL(path, window.location.origin).href;
+    const title = button.dataset.shareTitle || document.title || "کی‌داره";
+    const text = title + " را در کی‌داره ببینید؛ خرید حضوری از فروشگاه‌های محلی.";
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: title + " | کی‌داره", text, url });
+        return;
+      }
+    } catch (error) {
+      if (error && error.name === "AbortError") return;
+    }
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(url);
+        notify("پیوند آماده است؛ آن را در واتساپ یا شبکه اجتماعی ارسال کنید.");
+        return;
+      }
+    } catch {}
+    const whatsappUrl = "https://wa.me/?text=" + encodeURIComponent(text + " " + url);
+    const opened = window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+    if (!opened) notify("اشتراک‌گذاری در این مرورگر پشتیبانی نشد؛ پیوند صفحه را از نوار نشانی کپی کنید.");
+  }
+
   document.addEventListener("click", async (e) => {
+    const shareBtn = e.target.closest("[data-share-url]");
+    if (shareBtn) {
+      e.preventDefault();
+      await sharePublicPage(shareBtn);
+      return;
+    }
     const saveBtn = e.target.closest("[data-save]");
     if (saveBtn) { e.preventDefault(); await saveProduct(saveBtn.dataset.save); }
   });
