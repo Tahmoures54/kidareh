@@ -3,7 +3,7 @@
 {% block title %}ببین کی داره؟ حضوری بگیر!{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}?v=20261203-home-empty-market">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}?v=20261214-home-motion-hero">
 {% endblock %}
 
 {% block header_brand_extra %}
@@ -48,6 +48,35 @@
          src="{{ url_for('static', filename='Screen.png') }}"
          alt="بازار و فروشگاه‌های محلی کی‌داره"
          fetchpriority="high">
+    <div class="home-motion-scene" aria-hidden="true">
+      <svg class="home-motion-map" viewBox="0 0 1200 480" preserveAspectRatio="xMidYMid slice" focusable="false">
+        <defs>
+          <linearGradient id="homeRouteGradient" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#67E8F9"/>
+            <stop offset="1" stop-color="#A5F3FC"/>
+          </linearGradient>
+        </defs>
+        <g class="home-map-lines" fill="none" stroke="#D8F7FA" stroke-width="2">
+          <path d="M-30 70 170 20 330 92 520 35 690 105 890 45 1220 120"/>
+          <path d="M-40 210 145 150 310 225 475 155 660 235 840 165 1030 230 1230 170"/>
+          <path d="M-30 365 155 290 335 370 510 300 700 385 885 305 1060 370 1230 320"/>
+          <path d="M180 -30 245 120 190 260 270 510M470 -30 535 115 485 260 570 510M780 -30 835 120 785 260 870 510M1060 -30 1115 130 1060 260 1140 510"/>
+        </g>
+        <path class="home-map-route" d="M980 95 C875 80 850 190 735 190 S590 105 510 180 400 315 300 270 190 220 125 330" fill="none" stroke="url(#homeRouteGradient)" stroke-width="7" stroke-linecap="round" stroke-dasharray="13 15"/>
+        <g class="home-map-pin home-map-pin-one" transform="translate(980 95)">
+          <circle r="23" fill="#0891B2" opacity=".22"/><circle r="12" fill="#67E8F9" stroke="#fff" stroke-width="5"/>
+        </g>
+        <g class="home-map-pin home-map-pin-two" transform="translate(510 180)">
+          <circle r="23" fill="#0891B2" opacity=".22"/><circle r="12" fill="#67E8F9" stroke="#fff" stroke-width="5"/>
+        </g>
+        <g class="home-map-pin home-map-pin-three" transform="translate(125 330)">
+          <circle r="23" fill="#0891B2" opacity=".22"/><circle r="12" fill="#67E8F9" stroke="#fff" stroke-width="5"/>
+        </g>
+      </svg>
+      <span class="home-motion-chip home-motion-chip-store"><span aria-hidden="true">⌂</span> فروشگاه‌های اطراف</span>
+      <span class="home-motion-chip home-motion-chip-product"><span aria-hidden="true">✦</span> کالاهای نزدیک شما</span>
+      <span class="home-motion-orbit" aria-hidden="true"></span>
+    </div>
     <div class="home-promo-slides" id="homePromoSlides" aria-live="off">
       <article class="home-promo-slide is-active" data-promo-slide aria-hidden="false">
         <span class="home-promo-kicker">✦ کی‌داره؛ همراه رونق بازارهای شهر</span>
