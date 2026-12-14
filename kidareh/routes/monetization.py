@@ -321,8 +321,6 @@ def create_order():
     user = current_user()
     if not user:
         return jsonify({"error": "authentication_required", "message": "برای خرید بسته وارد حساب فروشنده شوید."}), 401
-    if user.get("role") != "seller":
-        return jsonify({"error": "seller_account_required", "message": "خرید بسته فقط برای حساب فروشنده فعال است."}), 403
     if not csrf_valid():
         return jsonify({"error": "csrf_failed"}), 400
     payload = request.get_json(silent=True)
@@ -332,6 +330,8 @@ def create_order():
     package = next((p for p in all_packages if p["id"] == payload.get("package_id")), None)
     if not package:
         return jsonify({"error": "invalid_package", "message": "بسته انتخاب‌شده معتبر نیست."}), 400
+    if user.get("role") != "seller":
+        return jsonify({"error": "seller_account_required", "message": "خرید بسته فقط برای حساب فروشنده فعال است."}), 403
     if not zibal_merchant():
         return jsonify({"error": "payment_unavailable", "message": "درگاه زیبال پیکربندی نشده است."}), 503
     listing_id = None
