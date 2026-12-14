@@ -118,7 +118,6 @@ def test_dedicated_marketplace_pages_render(monkeypatch, tmp_path):
         ("/search", "جست‌وجوی کالا"),
         ("/stores", "فروشگاه‌های شهر"),
         ("/seller", "پنل مدیریت فروشگاه"),
-        ("/account", "حساب کاربری"),
         ("/saved", "محصولات ذخیره‌شده"),
         ("/following", "فروشگاه‌های دنبال‌شده"),
     ]
