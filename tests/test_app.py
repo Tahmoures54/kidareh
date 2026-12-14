@@ -1177,7 +1177,7 @@ def test_zibal_callback_activates_once_after_complete_verification(monkeypatch, 
     assert "payment=success" in first.headers["Location"]
     second = client.get(f"/monetization/callback?order_id={order_id}&trackId=123456789")
     assert second.status_code == 302
-    assert "payment=unverified" in second.headers["Location"]
+    assert "payment=success" in second.headers["Location"]
 
     with app_module.get_connection() as db:
         order = db.execute(

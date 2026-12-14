@@ -25,9 +25,9 @@ PACKAGES = [
 ]
 
 TAG_PACKAGES = [
-    {"id": "listing_tag_sale", "name": "تگ حراج", "price": 19000, "days": 30, "icon": "🔥", "tag": "جلب توجه", "label": "حراج", "description": "اعتبار قابل مصرف برای کالاهای فروشگاه؛ هر برچسب پس از اعمال ۳۰ روز فعال می‌ماند.", "features": ["خرید تعداد دلخواه", "مصرف یک اعتبار هنگام اعمال روی کالا", "اعتبار ۳۰ روزه پس از اعمال و حذف خودکار"]},
-    {"id": "listing_tag_special", "name": "تگ فروش ویژه", "price": 29000, "days": 30, "icon": "⭐", "tag": "ویژه", "label": "فروش ویژه", "description": "اعتبار قابل مصرف برای کالاهای فروشگاه؛ هر برچسب پس از اعمال ۳۰ روز فعال می‌ماند.", "features": ["خرید تعداد دلخواه", "مصرف یک اعتبار هنگام اعمال روی کالا", "اعتبار ۳۰ روزه پس از اعمال و حذف خودکار"]},
-    {"id": "listing_tag_discount", "name": "تگ تخفیف‌دار", "price": 15000, "days": 30, "icon": "％", "tag": "اقتصادی", "label": "تخفیف‌دار", "description": "اعتبار قابل مصرف برای کالاهای فروشگاه؛ هر برچسب پس از اعمال ۳۰ روز فعال می‌ماند.", "features": ["خرید تعداد دلخواه", "مصرف یک اعتبار هنگام اعمال روی کالا", "اعتبار ۳۰ روزه پس از اعمال و حذف خودکار"]},
+    {"id": "listing_tag_sale", "name": "تگ حراج", "price": 19000, "days": 7, "icon": "🔥", "tag": "جلب توجه", "label": "حراج", "description": "اعتبار خرید تا ۳۰ روز پس از پرداخت قابل مصرف است؛ تگ پس از اعمال ۷ روز نمایش داده می‌شود.", "features": ["خرید تعداد دلخواه", "مصرف یک اعتبار هنگام اعمال روی کالا", "اعتبار خرید: ۳۰ روز از پرداخت", "نمایش تگ: ۷ روز از زمان اعمال"]},
+    {"id": "listing_tag_special", "name": "تگ فروش ویژه", "price": 29000, "days": 7, "icon": "⭐", "tag": "ویژه", "label": "فروش ویژه", "description": "اعتبار خرید تا ۳۰ روز پس از پرداخت قابل مصرف است؛ تگ پس از اعمال ۷ روز نمایش داده می‌شود.", "features": ["خرید تعداد دلخواه", "مصرف یک اعتبار هنگام اعمال روی کالا", "اعتبار خرید: ۳۰ روز از پرداخت", "نمایش تگ: ۷ روز از زمان اعمال"]},
+    {"id": "listing_tag_discount", "name": "تگ تخفیف‌دار", "price": 15000, "days": 7, "icon": "％", "tag": "اقتصادی", "label": "تخفیف‌دار", "description": "اعتبار خرید تا ۳۰ روز پس از پرداخت قابل مصرف است؛ تگ پس از اعمال ۷ روز نمایش داده می‌شود.", "features": ["خرید تعداد دلخواه", "مصرف یک اعتبار هنگام اعمال روی کالا", "اعتبار خرید: ۳۰ روز از پرداخت", "نمایش تگ: ۷ روز از زمان اعمال"]},
 ]
 TAG_LABELS = {p["id"]: p["label"] for p in TAG_PACKAGES}
 BANNER_PACKAGE_ID = "store_banner_24h"
@@ -110,6 +110,31 @@ def _banner_wait_estimate(db, now: str) -> dict:
     return {"queued": queued_count, "estimated_start_at": estimate.isoformat(),
             "estimated_wait_minutes": max(0, int((estimate - datetime.fromisoformat(now)).total_seconds() // 60))}
 
+def _expire_tag_credit_lots(db, user_id: int, now: str) -> None:
+    """Expire unused purchased credits after 30 days and record the balance loss."""
+    expired = db.execute(
+        """SELECT id, store_id, package_id, source_order_id, quantity_remaining
+           FROM tag_credit_lots
+           WHERE user_id=? AND quantity_remaining>0 AND expires_at<>'' AND expires_at<=?""",
+        (user_id, now),
+    ).fetchall()
+    for lot in expired:
+        quantity = int(lot["quantity_remaining"] or 0)
+        if quantity <= 0:
+            continue
+        changed = db.execute(
+            "UPDATE tag_credit_lots SET quantity_remaining=0 WHERE id=? AND quantity_remaining=?",
+            (lot["id"], quantity),
+        )
+        if changed.rowcount == 1:
+            db.execute(
+                """INSERT INTO tag_credit_ledger
+                   (user_id,store_id,package_id,delta,reason,order_id)
+                   VALUES (?,?,?,?,?,?)""",
+                (user_id, lot["store_id"], lot["package_id"], -quantity, "expired", lot["source_order_id"]),
+            )
+
+
 def ensure_tables():
     with get_connection() as db:
         db.execute("""CREATE TABLE IF NOT EXISTS monetization_orders (
@@ -130,7 +155,29 @@ def ensure_tables():
         db.execute("""CREATE TABLE IF NOT EXISTS tag_credit_lots (
             id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, store_id INTEGER NOT NULL,
             package_id TEXT NOT NULL, source_order_id INTEGER NOT NULL UNIQUE,
-            quantity_remaining INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+            quantity_remaining INTEGER NOT NULL, expires_at TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+        credit_columns = db.column_names("tag_credit_lots")
+        if "expires_at" not in credit_columns:
+            db.execute("ALTER TABLE tag_credit_lots ADD COLUMN expires_at TEXT NOT NULL DEFAULT ''")
+        legacy_lots = db.execute(
+            "SELECT id, created_at FROM tag_credit_lots WHERE expires_at='' OR expires_at IS NULL"
+        ).fetchall()
+        for legacy_lot in legacy_lots:
+            try:
+                purchased_at = datetime.fromisoformat(str(legacy_lot["created_at"]).replace("Z", "+00:00"))
+                if purchased_at.tzinfo is None:
+                    purchased_at = purchased_at.replace(tzinfo=timezone.utc)
+                credit_expiry = (purchased_at + timedelta(days=30)).isoformat()
+            except (TypeError, ValueError):
+                credit_expiry = datetime.now(timezone.utc).isoformat()
+            db.execute(
+                "UPDATE tag_credit_lots SET expires_at=? WHERE id=? AND (expires_at='' OR expires_at IS NULL)",
+                (credit_expiry, legacy_lot["id"]),
+            )
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_tag_credit_lots_available "
+            "ON tag_credit_lots(user_id, store_id, package_id, expires_at)"
+        )
         db.execute("""CREATE TABLE IF NOT EXISTS tag_credit_ledger (
             id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, store_id INTEGER NOT NULL,
             package_id TEXT NOT NULL, delta INTEGER NOT NULL, reason TEXT NOT NULL,
@@ -234,8 +281,11 @@ def my_listings_for_tags():
     user = current_user()
     if not user:
         return jsonify({"error": "authentication_required"}), 401
+    if user.get("role") != "seller":
+        return jsonify({"error": "seller_account_required"}), 403
     now = datetime.now(timezone.utc).isoformat()
     with get_connection() as db:
+        _expire_tag_credit_lots(db, user["id"], now)
         db.execute("UPDATE listing_tags SET status='expired' WHERE user_id=? AND status='active' AND ends_at<=?", (user["id"], now))
         rows = db.execute(
             """SELECT l.id, l.title, l.price, l.city,
@@ -247,9 +297,9 @@ def my_listings_for_tags():
     with get_connection() as db:
         credits = db.execute(
             """SELECT package_id, SUM(quantity_remaining) AS quantity
-               FROM tag_credit_lots WHERE user_id=? AND quantity_remaining>0
+               FROM tag_credit_lots WHERE user_id=? AND quantity_remaining>0 AND expires_at>?
                GROUP BY package_id""",
-            (user["id"],),
+            (user["id"], now),
         ).fetchall()
     return jsonify({"items": [dict(row) for row in rows], "tag_labels": TAG_LABELS,
                     "tag_credits": {row["package_id"]: row["quantity"] for row in credits}})
@@ -260,6 +310,8 @@ def my_orders():
     user = current_user()
     if not user:
         return jsonify({"error": "authentication_required"}), 401
+    if user.get("role") != "seller":
+        return jsonify({"error": "seller_account_required"}), 403
     with get_connection() as db:
         rows = db.execute("SELECT id, package_id, campaign_key, quantity, amount_toman, status, created_at, paid_at FROM monetization_orders WHERE user_id=? ORDER BY id DESC LIMIT 30", (user["id"],)).fetchall()
     return jsonify({"items": [dict(r) for r in rows]})
@@ -278,14 +330,22 @@ def create_order():
     package = next((p for p in all_packages if p["id"] == payload.get("package_id")), None)
     if not package:
         return jsonify({"error": "invalid_package", "message": "بسته انتخاب‌شده معتبر نیست."}), 400
+    if user.get("role") != "seller":
+        return jsonify({"error": "seller_account_required", "message": "خرید بسته فقط برای حساب فروشنده فعال است."}), 403
     if not zibal_merchant():
         return jsonify({"error": "payment_unavailable", "message": "درگاه زیبال پیکربندی نشده است."}), 503
     listing_id = None
     is_listing_tag = package["id"] in TAG_LABELS
-    try:
-        quantity = int(payload.get("quantity", 1)) if is_listing_tag else 1
-    except (TypeError, ValueError):
-        return jsonify({"error": "invalid_quantity", "message": "تعداد اعتبار معتبر نیست."}), 400
+    raw_quantity = payload.get("quantity", 1)
+    if is_listing_tag:
+        if isinstance(raw_quantity, bool) or not (
+            isinstance(raw_quantity, int)
+            or (isinstance(raw_quantity, str) and raw_quantity.strip().isdigit())
+        ):
+            return jsonify({"error": "invalid_quantity", "message": "تعداد اعتبار باید عدد صحیح باشد."}), 400
+        quantity = int(raw_quantity)
+    else:
+        quantity = 1
     if is_listing_tag and not 1 <= quantity <= 500:
         return jsonify({"error": "invalid_quantity", "message": "تعداد هر سفارش باید بین ۱ تا ۵۰۰ باشد."}), 400
     amount_toman = package["price"] * quantity
@@ -344,19 +404,8 @@ def payment_callback():
     track_id = (request.args.get("trackId") or request.args.get("trackid") or "").strip()
     success = request.args.get("success")
     status = request.args.get("status")
-    if success == "0" or status == "3":
-        # A cancellation query must match the order's gateway track ID; never
-        # let an unauthenticated arbitrary order_id release another seller's slot.
-        if order_id and track_id and track_id.isdigit():
-            now_cancelled = datetime.now(timezone.utc).isoformat()
-            with get_connection() as db:
-                matching = db.execute(
-                    "SELECT id FROM monetization_orders WHERE id=? AND status='pending' AND gateway_code=?",
-                    (order_id, track_id),
-                ).fetchone()
-                if matching:
-                    db.execute("UPDATE monetization_orders SET status='cancelled' WHERE id=?", (order_id,))
-        return redirect(url_for("pages.monetization_page", payment="cancelled"))
+    # Callback query flags are untrusted hints, not proof of payment failure.
+    # Always verify with Zibal before changing order state or granting anything.
     if not order_id or not track_id or not track_id.isdigit():
         return redirect(url_for("pages.monetization_page", payment="unverified"))
     with get_connection() as db:
@@ -365,6 +414,10 @@ def payment_callback():
         return redirect(url_for("pages.monetization_page", payment="unverified"))
     if order["status"] in ("queued", "active"):
         return redirect(url_for("pages.seller_tags_page", payment="queued" if order["status"] == "queued" else "success", campaign="banner"))
+    if order["status"] == "paid":
+        if order["package_id"] in TAG_LABELS:
+            return redirect(url_for("pages.seller_tags_page", payment="success"))
+        return redirect(url_for("pages.monetization_page", payment="success"))
     if order["status"] != "pending":
         return redirect(url_for("pages.monetization_page", payment="unverified"))
     package = next((p for p in PACKAGES + TAG_PACKAGES if p["id"] == order["package_id"]), None)
@@ -375,7 +428,10 @@ def payment_callback():
     except RuntimeError:
         return redirect(url_for("pages.monetization_page", payment="unverified"))
     if result.get("result") not in (100, 201):
-        return redirect(url_for("pages.monetization_page", payment="unverified"))
+        return redirect(url_for(
+            "pages.monetization_page",
+            payment="cancelled" if success == "0" or status == "3" else "unverified",
+        ))
     # Do not grant paid features unless the gateway explicitly confirms both
     # the exact amount (Rials) and the merchant-generated order ID.
     verified_amount = result.get("amount")
@@ -409,9 +465,9 @@ def payment_callback():
         elif package["id"] in TAG_LABELS:
             db.execute(
                 """INSERT INTO tag_credit_lots
-                   (user_id,store_id,package_id,source_order_id,quantity_remaining)
-                   VALUES (?,?,?,?,?)""",
-                (order["user_id"], order["store_id"], package["id"], order_id, int(order["quantity"] or 1)),
+                   (user_id,store_id,package_id,source_order_id,quantity_remaining,expires_at)
+                   VALUES (?,?,?,?,?,?)""",
+                (order["user_id"], order["store_id"], package["id"], order_id, int(order["quantity"] or 1), (now + timedelta(days=30)).isoformat()),
             )
             db.execute(
                 """INSERT INTO tag_credit_ledger
@@ -441,6 +497,8 @@ def apply_listing_tag():
     user = current_user()
     if not user:
         return jsonify({"error": "authentication_required"}), 401
+    if user.get("role") != "seller":
+        return jsonify({"error": "seller_account_required"}), 403
     if not csrf_valid():
         return jsonify({"error": "csrf_failed"}), 400
     payload = request.get_json(silent=True) or {}
@@ -453,8 +511,9 @@ def apply_listing_tag():
         return jsonify({"error": "invalid_tag", "message": "نوع برچسب معتبر نیست."}), 400
     now = datetime.now(timezone.utc)
     starts = now.isoformat()
-    ends = (now + timedelta(days=30)).isoformat()
+    ends = (now + timedelta(days=7)).isoformat()
     with get_connection() as db:
+        _expire_tag_credit_lots(db, user["id"], starts)
         listing = db.execute("SELECT id, store_id FROM listings WHERE id=? AND owner_id=?", (listing_id, user["id"])).fetchone()
         if not listing or not listing["store_id"]:
             return jsonify({"error": "listing_forbidden", "message": "فقط کالای متعلق به فروشگاه خودتان را می‌توانید برچسب بزنید."}), 403
@@ -471,8 +530,8 @@ def apply_listing_tag():
         lot = db.execute(
             """SELECT id, source_order_id FROM tag_credit_lots
                WHERE user_id=? AND store_id=? AND package_id=? AND quantity_remaining>0
-               ORDER BY created_at ASC, id ASC LIMIT 1""",
-            (user["id"], listing["store_id"], package_id),
+                 AND expires_at>? ORDER BY expires_at ASC, created_at ASC, id ASC LIMIT 1""",
+            (user["id"], listing["store_id"], package_id, starts),
         ).fetchone()
         if not lot:
             return jsonify({"error": "insufficient_tag_credit", "message": "اعتبار این نوع برچسب کافی نیست. ابتدا اعتبار تهیه کنید."}), 409
@@ -493,7 +552,7 @@ def apply_listing_tag():
                VALUES (?,?,?,?,?,?,?)""",
             (user["id"], listing["store_id"], package_id, -1, "apply", listing_id, lot["source_order_id"]),
         )
-    return jsonify({"success": True, "ends_at": ends, "message": "برچسب با موفقیت برای ۳۰ روز فعال شد."})
+    return jsonify({"success": True, "ends_at": ends, "message": "برچسب با موفقیت برای ۷ روز فعال شد."})
 
 
 @bp.get("/api/monetization/status")
@@ -501,6 +560,8 @@ def monetization_status():
     user = current_user()
     if not user:
         return jsonify({"error": "authentication_required"}), 401
+    if user.get("role") != "seller":
+        return jsonify({"error": "seller_account_required"}), 403
     # ends_at is stored as an ISO-8601 string, so it must be compared with an
     # ISO-8601 "now": SQLite's CURRENT_TIMESTAMP uses a different format and
     # sorts incorrectly against ISO values within the same day.
@@ -515,6 +576,7 @@ def monetization_status():
             (user["id"], now),
         ).fetchall()
     with get_connection() as db:
+        _expire_tag_credit_lots(db, user["id"], now)
         queued = db.execute(
             """SELECT o.id, o.campaign_key, o.paid_at, o.amount_toman,
                       (SELECT COUNT(*) FROM monetization_orders q
@@ -526,8 +588,8 @@ def monetization_status():
         ).fetchall()
         credits = db.execute(
             """SELECT package_id, SUM(quantity_remaining) AS quantity
-               FROM tag_credit_lots WHERE user_id=? AND quantity_remaining>0 GROUP BY package_id""",
-            (user["id"],),
+               FROM tag_credit_lots WHERE user_id=? AND quantity_remaining>0 AND expires_at>? GROUP BY package_id""",
+            (user["id"], now),
         ).fetchall()
     return jsonify({
         "store": dict(store) if store else None,

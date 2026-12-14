@@ -10,7 +10,7 @@ authoritative schema lifecycle manager.
   PostgreSQL database from the version-controlled PostgreSQL schema modules.
 - `0003_listings_search_vector`: provisions the PostgreSQL full-text search index.
 - `0004_double_precision`: preserves epoch timestamp and coordinate precision.
-- `0005_seller_business_center`: adds optional listing stock counts and the seller-owned sales/expenses ledger.
+- `0005_seller_business_center`: adds optional listing stock counts and the seller-owned sales/expenses ledger.\n- `0006_tag_credit_expiry`: adds a 30-day expiry to purchased tag-credit lots.
 
 The initial schema bootstrap is intended for a fresh empty Neon database. It
 does not copy business records or silently drop existing tables. Downgrade of
