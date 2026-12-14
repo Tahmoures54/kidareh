@@ -92,7 +92,7 @@
   }
 
   // ----- Buy buttons -----
-  document.querySelectorAll(".tag-buy-button").forEach((button) =>
+  document.querySelectorAll(".tag-product-card .tag-buy-button").forEach((button) =>
     button.addEventListener("click", async () => {
       const card = button.closest(".tag-product-card");
       const quantity = Number(card.querySelector(".tag-quantity-input")?.value || 1);
