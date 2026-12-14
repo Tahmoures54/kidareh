@@ -135,7 +135,8 @@ def ensure_tables():
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
         db.execute("DROP INDEX IF EXISTS idx_listing_tags_order")
         db.execute("CREATE INDEX IF NOT EXISTS idx_listing_tags_order ON listing_tags(order_id)")
-        db.execute("UPDATE listing_tags SET status='expired' WHERE status='active' AND ends_at<?", (datetime.now(timezone.utc).isoformat(),))
+        db.execute("UPDATE listing_tags SET status='expired' WHERE status='active' AND ends_at<=?", (datetime.now(timezone.utc).isoformat(),))
+        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_listing_tags_one_active ON listing_tags(listing_id) WHERE status='active'")
         db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_monetization_gateway_ref ON monetization_orders(gateway_ref) WHERE gateway_ref <> ''")
         db.execute("""CREATE TABLE IF NOT EXISTS store_promotions (
             id INTEGER PRIMARY KEY AUTOINCREMENT, store_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
@@ -228,6 +229,7 @@ def my_listings_for_tags():
         return jsonify({"error": "authentication_required"}), 401
     now = datetime.now(timezone.utc).isoformat()
     with get_connection() as db:
+        db.execute("UPDATE listing_tags SET status='expired' WHERE user_id=? AND status='active' AND ends_at<=?", (user["id"], now))
         rows = db.execute(
             """SELECT l.id, l.title, l.price, l.city,
                       (SELECT lt.tag_type FROM listing_tags lt WHERE lt.listing_id=l.id AND lt.status='active' AND lt.ends_at>? ORDER BY lt.ends_at DESC LIMIT 1) AS active_tag,
