@@ -572,7 +572,7 @@ def test_auth_pages_preserve_requested_seller_destination():
     assert 'window.location.assign(authUrl("/register"))' in script
     assert "const destination =" in script
     assert "requestedNext ||" in script
-    assert 'data.user.role === "seller" ? "/seller" : "/"' in script
+    assert "redirectForUser(data.user, requestedNext)" in script
 
 
 def test_home_navigation_omits_redundant_home_links_but_inner_pages_keep_home(client):
