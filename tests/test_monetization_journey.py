@@ -409,7 +409,7 @@ def test_banner_order_reserves_a_slot_and_activates_after_verified_payment(
             ).fetchone()
     assert paid["status"] == "active"
     assert promotion["campaign_key"] == "spring"
-    assert promotion["banner_slot_no"] == order["banner_slot_no"]
+    assert promotion["banner_slot_no"] == slot["slot_no"]
     assert slot["expires_at"] > dt.datetime.now(dt.timezone.utc).isoformat()
     assert len(gateway_calls) == 2
 
@@ -453,6 +453,82 @@ def test_banner_capacity_full_still_accepts_payment_and_queues_order(
     assert queued["status"] == "queued"
     assert len(calls) == 2
 
+
+
+def test_paid_banner_queue_promotes_fifo_order_when_a_slot_expires(client, seller, monkeypatch):
+    import kidareh.routes.monetization as monetization
+
+    monkeypatch.setenv("ZIBAL_MERCHANT", "test-merchant")
+    def gateway(url, payload):
+        if url == monetization.ZIBAL_VERIFY_URL:
+            with client.application.app_context():
+                with get_connection() as db:
+                    order = db.execute("SELECT id FROM monetization_orders WHERE gateway_code='9191'").fetchone()
+            return {"result": 201, "amount": 190000, "orderId": f"kidareh-{order['id']}", "refNumber": "fifo-ref"}
+        return {"result": 100, "trackId": "9191"}
+    monkeypatch.setattr(monetization, "zibal_request", gateway)
+
+    future = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=3)).isoformat()
+    with client.application.app_context():
+        with get_connection() as db:
+            for slot_no in range(1, 11):
+                db.execute(
+                    "UPDATE monetization_banner_slots SET order_id=?, expires_at=? WHERE slot_no=?",
+                    (2000 + slot_no, future, slot_no),
+                )
+    created = _order(client, package_id="store_banner_24h", campaign_key="festival")
+    order_id = created.get_json()["order_id"]
+    client.get(f"/monetization/callback?order_id={order_id}&trackId=9191&success=1")
+
+    with client.application.app_context():
+        with get_connection() as db:
+            db.execute(
+                "UPDATE monetization_banner_slots SET expires_at=? WHERE slot_no=1",
+                ((dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=5)).isoformat(),),
+            )
+    status = client.get("/api/monetization/status").get_json()
+    assert status["banner_queue"] == []
+    with client.application.app_context():
+        with get_connection() as db:
+            promoted = db.execute("SELECT status, banner_slot_no FROM monetization_orders WHERE id=?", (order_id,)).fetchone()
+            promotion = db.execute("SELECT * FROM store_promotions WHERE store_id=? AND package_id='store_banner_24h' AND status='active'", (seller["store_id"],)).fetchone()
+    assert promoted["status"] == "active"
+    assert promoted["banner_slot_no"] == 1
+    assert promotion["campaign_key"] == "festival"
+
+
+def test_applying_tag_consumes_one_credit_and_starts_30_day_term(client, seller):
+    now = dt.datetime.now(dt.timezone.utc).isoformat()
+    with client.application.app_context():
+        with get_connection() as db:
+            purchase = db.execute(
+                """INSERT INTO monetization_orders
+                   (user_id,store_id,package_id,amount_toman,status,quantity)
+                   VALUES (?,?,? ,19000,'paid',2) RETURNING id""",
+                (seller["user_id"], seller["store_id"], "listing_tag_sale"),
+            ).fetchone()
+            order_id = purchase["id"]
+            db.execute(
+                """INSERT INTO tag_credit_lots
+                   (user_id,store_id,package_id,source_order_id,quantity_remaining)
+                   VALUES (?,?,?,?,2)""",
+                (seller["user_id"], seller["store_id"], "listing_tag_sale", order_id),
+            )
+    response = client.post(
+        "/api/listing-tags/apply",
+        headers={"X-CSRF-Token": CSRF_TOKEN},
+        json={"listing_id": seller["listing_id"], "package_id": "listing_tag_sale"},
+    )
+    assert response.status_code == 200
+    with client.application.app_context():
+        with get_connection() as db:
+            lot = db.execute("SELECT quantity_remaining FROM tag_credit_lots WHERE source_order_id=?", (order_id,)).fetchone()
+            tag = db.execute("SELECT * FROM listing_tags WHERE listing_id=? AND status='active'", (seller["listing_id"],)).fetchone()
+            ledger = db.execute("SELECT delta, reason FROM tag_credit_ledger WHERE listing_id=?", (seller["listing_id"],)).fetchone()
+    assert lot["quantity_remaining"] == 1
+    assert tag["tag_type"] == "listing_tag_sale"
+    assert dt.datetime.fromisoformat(tag["ends_at"]) - dt.datetime.fromisoformat(tag["starts_at"]) == dt.timedelta(days=30)
+    assert (ledger["delta"], ledger["reason"]) == (-1, "apply")
 
 def test_banner_purchase_requires_a_known_campaign(client, seller, monkeypatch):
     monkeypatch.setenv("ZIBAL_MERCHANT", "test-merchant")
