@@ -42,6 +42,74 @@
     });
   }
 
+  async function optimizeProductImage(file) {
+    if (!file || !/^image\/(jpeg|png|webp)$/i.test(file.type)) return file;
+    if (typeof createImageBitmap !== "function") return file;
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+      const maxDimension = 1600;
+      const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+      if (scale === 1 && file.size <= 1024 * 1024) return file;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d", { alpha: false });
+      if (!context) return file;
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
+      if (!blob || blob.size >= file.size) return file;
+      const base = (file.name || "product").replace(/\.[^.]+$/, "") || "product";
+      return new File([blob], base + ".jpg", { type: "image/jpeg", lastModified: Date.now() });
+    } catch (_) {
+      return file;
+    } finally {
+      bitmap?.close?.();
+    }
+  }
+
+  function setupProductImagePreview() {
+    const form = document.querySelector("#sellerProductForm");
+    const input = form?.querySelector('input[name="image"]');
+    const preview = document.querySelector("#sellerProductImagePreview");
+    const image = preview?.querySelector("img");
+    const caption = preview?.querySelector("span");
+    if (!input || !preview || !image) return;
+    let objectUrl = null;
+    const clearPreview = () => {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = null;
+      input.value = "";
+      preview.hidden = true;
+      image.removeAttribute("src");
+      if (caption) caption.textContent = "";
+    };
+    input.addEventListener("change", () => {
+      const file = input.files?.[0];
+      if (!file) { clearPreview(); return; }
+      if (!/^image\/(jpeg|png|webp)$/i.test(file.type) || file.size > 4 * 1024 * 1024) {
+        clearPreview();
+        notify("فرمت عکس باید JPG، PNG یا WebP و حجم آن حداکثر ۴ مگابایت باشد.");
+        return;
+      }
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = URL.createObjectURL(file);
+      image.src = objectUrl;
+      preview.hidden = false;
+      if (caption) caption.textContent = file.name + " · " + fmt.format(Math.ceil(file.size / 1024)) + " کیلوبایت";
+    });
+    preview.querySelector("[data-clear-product-image]")?.addEventListener("click", clearPreview);
+    form.addEventListener("reset", () => {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = null;
+      preview.hidden = true;
+      image.removeAttribute("src");
+      if (caption) caption.textContent = "";
+    });
+  }
+
   async function loadSellerListings(storeId) {
     const target = document.querySelector("#pageListings");
     if (!target || !storeId) return;
@@ -340,6 +408,11 @@
 
         try {
           const fd = new FormData(productForm);
+          const originalImage = productForm.elements.image?.files?.[0];
+          if (originalImage) {
+            const optimizedImage = await optimizeProductImage(originalImage);
+            fd.set("image", optimizedImage, optimizedImage.name || originalImage.name);
+          }
           const response = await fetch("/api/listings", {
             method: "POST",
             credentials: "same-origin",
@@ -545,4 +618,5 @@
 
   Promise.resolve(initSeller()).finally(setupLivePreview);
   setupStoreLocationCapture();
+  setupProductImagePreview();
 })();
