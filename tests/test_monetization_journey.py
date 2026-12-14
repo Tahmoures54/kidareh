@@ -204,7 +204,11 @@ def test_tag_credit_order_accepts_quantity_and_rejects_invalid_quantity(client, 
     )
 
     invalid = _order(client, package_id="listing_tag_sale", quantity=0)
+    fractional = _order(client, package_id="listing_tag_sale", quantity=1.5)
+    boolean = _order(client, package_id="listing_tag_sale", quantity=True)
     assert invalid.status_code == 400
+    assert fractional.status_code == 400
+    assert boolean.status_code == 400
     assert invalid.get_json()["error"] == "invalid_quantity"
 
     response = _order(client, package_id="listing_tag_sale", quantity=4)
@@ -682,3 +686,30 @@ def test_zibal_amount_mismatch_never_grants_tag_credits(client, seller, monkeypa
             credits = db.execute("SELECT COUNT(*) FROM tag_credit_lots WHERE source_order_id=?", (order_id,)).fetchone()[0]
     assert order["status"] == "pending"
     assert credits == 0
+
+
+def test_cancel_flag_cannot_override_a_verified_successful_zibal_payment(client, seller, monkeypatch):
+    import kidareh.routes.monetization as monetization
+
+    monkeypatch.setenv("ZIBAL_MERCHANT", "test-merchant")
+    verify_calls = []
+    def gateway(url, payload):
+        if url == monetization.ZIBAL_VERIFY_URL:
+            verify_calls.append(payload)
+            with client.application.app_context():
+                with get_connection() as db:
+                    order = db.execute("SELECT id FROM monetization_orders WHERE gateway_code='7373'").fetchone()
+            return {"result": 201, "amount": 190000, "orderId": f"kidareh-{order['id']}", "refNumber": "verified-despite-query"}
+        return {"result": 100, "trackId": "7373"}
+
+    monkeypatch.setattr(monetization, "zibal_request", gateway)
+    response = _order(client, package_id="store_banner_24h", campaign_key="always_on")
+    order_id = response.get_json()["order_id"]
+    callback = client.get(f"/monetization/callback?order_id={order_id}&trackId=7373&success=0")
+    assert callback.status_code == 302
+    assert "payment=success" in callback.headers["Location"]
+    assert verify_calls == [{"trackId": 7373}]
+    with client.application.app_context():
+        with get_connection() as db:
+            order = db.execute("SELECT status FROM monetization_orders WHERE id=?", (order_id,)).fetchone()
+    assert order["status"] == "active"
