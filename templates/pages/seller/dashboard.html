@@ -3,7 +3,7 @@
 {% block title %}پنل فروشگاه من | کی‌داره{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/seller-dashboard.css') }}?v=20261203-price-freshness">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/seller-dashboard.css') }}?v=20261214-mobile-seller">
 {% endblock %}
 
 {% block content %}
@@ -208,12 +208,18 @@
         <option value="out_of_stock">فعلاً ناموجود است</option>
       </select>
     </label>
+    <label class="seller-product-photo-field">عکس کالا
+      <input name="image" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" aria-describedby="sellerProductImageHint">
+      <small id="sellerProductImageHint" class="muted-copy">با دوربین گوشی عکس بگیر یا از گالری انتخاب کن. تصویر پیش از ارسال بهینه می‌شود؛ حداکثر حجم فایل اصلی ۴ مگابایت است.</small>
+    </label>
+    <div id="sellerProductImagePreview" class="seller-product-image-preview" hidden aria-live="polite">
+      <img alt="پیش‌نمایش تصویر کالا">
+      <span></span>
+      <button type="button" class="button button-ghost" data-clear-product-image>حذف عکس</button>
+    </div>
     <details class="seller-optional-product-details">
-      <summary>افزودن عکس و توضیحات (اختیاری)</summary>
+      <summary>افزودن توضیحات بیشتر (اختیاری)</summary>
       <div class="stack-form">
-        <label>عکس کالا (حداکثر ۴ مگابایت)
-          <input name="image" type="file" accept="image/jpeg,image/png,image/webp">
-        </label>
         <label>توضیحات کوتاه
           <textarea name="description" rows="3" maxlength="1000" placeholder="برند، اندازه یا نکتهٔ مهم کالا"></textarea>
         </label>
@@ -292,6 +298,6 @@
   referrerpolicy="no-referrer"
   defer
 ></script>
-<script src="{{ url_for('static', filename='js/seller.js') }}?v=20261115" defer></script>
+<script src="{{ url_for('static', filename='js/seller.js') }}?v=20261214-mobile-capture" defer></script>
 <script src="{{ url_for('static', filename='js/seller-dashboard.js') }}?v=20261203-engagement-metrics" defer></script>
 {% endblock %}
