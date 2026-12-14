@@ -51,7 +51,7 @@
     element.setAttribute("role", isError ? "alert" : "status");
   }
   async function redirectForUser(user, preferredNext = "") {
-    const destination = safeNext(preferredNext);
+    const destination = safeNextForUser(user, preferredNext);
     if (user?.role === "seller") {
       try {
         const store = await api("/api/my/store");
