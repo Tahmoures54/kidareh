@@ -209,6 +209,23 @@
     box-shadow: 0 0 0 4px rgba(8, 127, 140, .09);
 }
 
+.stores-nearby-tools {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 9px;
+    margin-top: 13px; color: var(--stores-muted); font-size: 12px;
+}
+.stores-nearby-radius {
+    min-height: 42px; padding: 7px 12px; border: 1px solid var(--stores-line);
+    border-radius: 12px; background: #f8fbfb; color: var(--stores-ink); font: inherit;
+}
+.stores-nearby-button {
+    min-height: 42px; padding: 8px 15px; border: 1px solid #b8e3dc;
+    border-radius: 12px; background: #e9f8f4; color: #08717e;
+    font: inherit; font-weight: 850; cursor: pointer;
+}
+.stores-nearby-button:disabled { opacity: .65; cursor: wait; }
+#storeNearbyStatus { flex: 1 1 220px; line-height: 1.8; }
+.store-distance { display: inline-flex; margin-top: 5px; padding: 3px 8px; border-radius: 8px; background: #e7f7f2; color: #08766b; font-size: 11px; font-weight: 800; }
+
 .stores-search-button {
     display: inline-flex;
     flex: 0 0 auto;
@@ -581,6 +598,18 @@
                 جست‌وجوی فروشگاه
             </button>
         </form>
+        <div class="stores-nearby-tools">
+            <label for="storeNearbyRadius">شعاع جست‌وجو</label>
+            <select id="storeNearbyRadius" class="stores-nearby-radius">
+                <option value="5">۵ کیلومتر</option>
+                <option value="10">۱۰ کیلومتر</option>
+                <option value="25" selected>۲۵ کیلومتر</option>
+                <option value="50">۵۰ کیلومتر</option>
+                <option value="100">۱۰۰ کیلومتر</option>
+            </select>
+            <button id="storeNearbyButton" class="stores-nearby-button" type="button">⌖ فروشگاه‌های نزدیک من</button>
+            <span id="storeNearbyStatus" role="status" aria-live="polite">با اجازهٔ شما، فروشگاه‌ها بر اساس فاصله مرتب می‌شوند.</span>
+        </div>
     </section>
 
     <section id="storeAdBanner" class="store-ad-banner" aria-label="بنرهای تبلیغاتی فروشگاه‌ها" hidden>

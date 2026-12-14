@@ -1,3 +1,4 @@
+import math
 from datetime import datetime, timezone
 from typing import Any
 from flask import Blueprint, jsonify, request
@@ -44,6 +45,20 @@ def list_stores():
     city = request.args.get("city", "").strip()[:60]
     page_size = min(100, max(1, request.args.get("limit", default=50, type=int) or 50))
     before_id = request.args.get("before_id", type=int)
+    before_distance_km = request.args.get("before_distance_km", type=float)
+    near_lat = request.args.get("lat", type=float)
+    near_lon = request.args.get("lon", type=float)
+    nearby = near_lat is not None or near_lon is not None
+    radius_km = min(100.0, max(1.0, request.args.get("radius_km", default=25.0, type=float) or 25.0))
+    if nearby and (
+        near_lat is None or near_lon is None
+        or not (-90 <= near_lat <= 90 and -180 <= near_lon <= 180)
+    ):
+        return jsonify({"error": "invalid_coordinates", "message": "موقعیت مکانی معتبر نیست."}), 400
+    if nearby:
+        delta_lat = radius_km / 111.0
+        cos_lat = max(0.01, abs(math.cos(math.radians(near_lat))))
+        delta_lon = radius_km / (111.0 * cos_lat)
 
     # Counters use correlated sub-queries on purpose. A LEFT JOIN + GROUP BY
     # has to aggregate every listing and follow row of every store before it can
@@ -66,14 +81,63 @@ def list_stores():
     if city:
         sql += " AND s.city = ?"
         params.append(city)
-    if before_id is not None and before_id > 0:
-        sql += " AND s.id < ?"
-        params.append(before_id)
-    sql += " ORDER BY s.id DESC LIMIT ?"
-    params.append(page_size + 1)
+    if nearby:
+        sql += """ AND s.latitude IS NOT NULL AND s.longitude IS NOT NULL
+                   AND s.latitude BETWEEN ? AND ? AND s.longitude BETWEEN ? AND ?"""
+        params.extend([
+            near_lat - delta_lat, near_lat + delta_lat,
+            near_lon - delta_lon, near_lon + delta_lon,
+        ])
+        # Bound the candidate set before calculating exact Haversine distances.
+        # The local equirectangular key is accurate enough for candidate ranking.
+        sql += """ ORDER BY ((s.latitude - ?) * (s.latitude - ?) +
+                    (s.longitude - ?) * (s.longitude - ?) * ?), s.id DESC LIMIT ?"""
+        params.extend([near_lat, near_lat, near_lon, near_lon, cos_lat * cos_lat, min(500, max(150, page_size * 5))])
+    else:
+        if before_id is not None and before_id > 0:
+            sql += " AND s.id < ?"
+            params.append(before_id)
+        sql += " ORDER BY s.id DESC LIMIT ?"
+        params.append(page_size + 1)
 
     with get_connection() as connection:
         rows = connection.execute(sql, params).fetchall()
+
+    if nearby:
+        items = []
+        for row in rows:
+            item = _store_payload(row)
+            lat, lon = float(item["latitude"]), float(item["longitude"])
+            dlat = math.radians(lat - near_lat)
+            dlon = math.radians(lon - near_lon)
+            a = (
+                math.sin(dlat / 2) ** 2
+                + math.cos(math.radians(near_lat)) * math.cos(math.radians(lat))
+                * math.sin(dlon / 2) ** 2
+            )
+            distance = 6371.0 * 2 * math.asin(min(1.0, math.sqrt(a)))
+            if distance <= radius_km:
+                item["distance_km"] = round(distance, 2)
+                items.append(item)
+        items.sort(key=lambda item: (item["distance_km"], item["id"]))
+        if before_distance_km is not None and before_id is not None and before_id > 0:
+            items = [
+                item for item in items
+                if (item["distance_km"], item["id"]) > (before_distance_km, before_id)
+            ]
+        has_more = len(items) > page_size
+        page = items[:page_size]
+        last = page[-1] if has_more and page else None
+        return jsonify({
+            "items": page,
+            "count": len(page),
+            "nearby": True,
+            "radius_km": radius_km,
+            "has_more": has_more,
+            "next_before_id": last["id"] if last else None,
+            "next_before_distance_km": last["distance_km"] if last else None,
+            "results_limited": len(rows) >= min(500, max(150, page_size * 5)),
+        })
 
     has_more = len(rows) > page_size
     page = rows[:page_size]
@@ -82,6 +146,8 @@ def list_stores():
     return jsonify({
         "items": items,
         "count": len(items),
+        "nearby": False,
+        "radius_km": None,
         "has_more": has_more,
         "next_before_id": next_before_id,
     })

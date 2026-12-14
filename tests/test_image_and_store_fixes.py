@@ -436,3 +436,46 @@ def test_delete_uploaded_image_ignores_untrusted_external_urls(monkeypatch):
     core.delete_uploaded_image("https://attacker.example/listings/image.png")
 
     assert deleted == []
+
+def test_store_directory_nearby_ranks_by_distance_and_filters_radius(monkeypatch, tmp_path):
+    client, seller_id, store_id = setup_test_database(monkeypatch, tmp_path, "nearby-stores.sqlite3")
+    with app_module.get_connection() as connection:
+        connection.execute(
+            "UPDATE stores SET latitude=?, longitude=? WHERE id=?",
+            (35.7000, 51.4000, store_id),
+        )
+        near_owner = _seed_user(connection, "09120000011")
+        near_store = _seed_store(connection, near_owner, name="فروشگاه نزدیک")
+        connection.execute(
+            "UPDATE stores SET latitude=?, longitude=? WHERE id=?",
+            (35.7010, 51.4010, near_store),
+        )
+        far_owner = _seed_user(connection, "09120000012")
+        far_store = _seed_store(connection, far_owner, name="فروشگاه دور")
+        connection.execute(
+            "UPDATE stores SET latitude=?, longitude=? WHERE id=?",
+            (35.7400, 51.4400, far_store),
+        )
+        outside_owner = _seed_user(connection, "09120000013")
+        outside_store = _seed_store(connection, outside_owner, name="بیرون شعاع")
+        connection.execute(
+            "UPDATE stores SET latitude=?, longitude=? WHERE id=?",
+            (36.1000, 52.0000, outside_store),
+        )
+        connection.commit()
+
+    response = client.get("/api/stores?lat=35.7&lon=51.4&radius_km=10&limit=50")
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["nearby"] is True
+    assert data["radius_km"] == 10
+    assert [item["id"] for item in data["items"]][:2] == [store_id, near_store]
+    assert all(item["distance_km"] <= 10 for item in data["items"])
+    assert data["items"][0]["distance_km"] == 0
+    assert outside_store not in [item["id"] for item in data["items"]]
+    assert data["has_more"] is False
+
+    invalid = client.get("/api/stores?lat=91&lon=51.4")
+    assert invalid.status_code == 400
+    assert invalid.get_json()["error"] == "invalid_coordinates"
+
