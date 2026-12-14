@@ -217,9 +217,14 @@ def seller_tags_page():
         return required
     if current_user().get("role") != "seller":
         return redirect("/account")
-    from .monetization import TAG_PACKAGES
+    from .monetization import BANNER_CAMPAIGNS, BANNER_PACKAGE, TAG_PACKAGES
 
-    return render_marketplace_page("pages/seller/tags.html", tag_packages=TAG_PACKAGES)
+    return render_marketplace_page(
+        "pages/seller/tags.html",
+        tag_packages=TAG_PACKAGES,
+        banner_package=BANNER_PACKAGE,
+        banner_campaigns=BANNER_CAMPAIGNS,
+    )
 
 
 @bp.get("/monetization")
@@ -229,14 +234,8 @@ def monetization_page():
         return required
     if current_user().get("role") != "seller":
         return redirect("/account")
-    # Imported lazily: the monetization module owns the package catalogue.
-    from .monetization import PACKAGES, TAG_PACKAGES
-
-    return render_marketplace_page(
-        "pages/seller/monetization.html",
-        packages=PACKAGES,
-        tag_packages=TAG_PACKAGES,
-    )
+    # Keep one seller-facing place for all optional promotion purchases.
+    return redirect(url_for("pages.seller_tags_page", **request.args))
 
 
 @bp.get("/account")

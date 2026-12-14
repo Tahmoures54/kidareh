@@ -1,28 +1,26 @@
 {% extends "base.html" %}
-{% block title %}فروشگاه تگ کالاها | کی‌داره{% endblock %}
+{% block title %}مرکز فروش کی‌داره | تبلیغات و برچسب کالا{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/seller-tags.css') }}?v=20261114">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/seller-tags.css') }}?v=20261214">
 {% endblock %}
 
 {% block content %}
 <section class="tag-hero">
-  <span class="section-kicker"><span aria-hidden="true">🏷️</span> مدیریت برچسب‌های کی‌داره</span>
-  <h1>کالایت رایگان؛ تگش به انتخاب تو.</h1>
+  <span class="section-kicker"><span aria-hidden="true">🏷️</span> مرکز فروش کی‌داره</span>
+  <h1>کالایت را برجسته کن؛ فروشگاهت را بیشتر نشان بده.</h1>
   <p>
-    برای هر کالا می‌توانی یک تگ چشم‌گیر مثل «حراج»، «فروش ویژه» یا «تخفیف‌دار» انتخاب کنی.
-    تگ روی همان کالا نمایش داده می‌شود و بعد از مدت خریداری‌شده خودکار منقضی می‌شود.
+    از همین‌جا برای کالاها برچسب بخر یا فروشگاهت را در بنرهای چرخشی و جشنواره‌های کی‌داره معرفی کن. انتشار کالا و داشتن فروشگاه همچنان رایگان است.
   </p>
   <div class="tag-hero-actions">
     <a class="button button-outline" href="/seller">بازگشت به فروشگاه من</a>
-    <a class="button button-ghost" href="#tagPackages">مشاهده تگ‌ها ↓</a>
+    <a class="button button-ghost" href="#bannerPackages">خرید بنر ۲۴ ساعته ↓</a>
   </div>
 </section>
 
 <nav class="seller-subnav" aria-label="بخش‌های پنل فروشنده">
   <a href="/seller">فروشگاه من</a>
-  <a href="/seller/tags" aria-current="page">تگ کالاها</a>
-  <a href="/monetization">تبلیغات و نشان</a>
+  <a href="/seller/tags" aria-current="page">مرکز فروش</a>
 </nav>
 
 <noscript>
@@ -68,18 +66,18 @@
 <section class="tag-steps" aria-label="مراحل خرید تگ">
   <div class="tag-step">
     <span class="tag-step-num">۱</span>
-    <strong>کالا را انتخاب کن</strong>
-    <p>از فهرست محصولات فروشگاهت، کالایی را که می‌خواهی برجسته شود انتخاب کن.</p>
+    <strong>اعتبار بخر</strong>
+    <p>نوع برچسب و تعداد موردنیاز را انتخاب و پرداخت کن.</p>
   </div>
   <div class="tag-step">
     <span class="tag-step-num">۲</span>
-    <strong>تگ را بخر</strong>
-    <p>بستهٔ مناسب را انتخاب و از درگاه امن زیبال پرداخت کن.</p>
+    <strong>روی کالا اعمال کن</strong>
+    <p>از موجودی همان نوع برچسب، یک اعتبار برای کالای دلخواه مصرف کن.</p>
   </div>
   <div class="tag-step">
     <span class="tag-step-num">۳</span>
-    <strong>روی کالا ظاهر می‌شود</strong>
-    <p>تگ فوراً فعال می‌شود و تا پایان مدت روی همان کالا می‌ماند.</p>
+    <strong>۳۰ روز نمایش</strong>
+    <p>برچسب از زمان اعمال ۳۰ روز فعال می‌ماند و سپس خودکار برداشته می‌شود.</p>
   </div>
 </section>
 
@@ -106,7 +104,7 @@
     <p>{{ package.description }}</p>
     <div class="tag-product-price">
       {{ "{:,}".format(package.price) }}
-      <small>تومان · {{ package.days }} روز</small>
+      <small>تومان برای هر اعتبار · ۳۰ روز پس از اعمال</small>
     </div>
     <ul>
       {% for feature in package.features %}
@@ -114,16 +112,48 @@
       {% endfor %}
     </ul>
     <label class="tag-select">
-      برای کدام کالا؟
-      <select class="tag-listing-select" aria-label="انتخاب کالا برای {{ package.name }}">
-        <option value="">در حال بارگذاری کالاها…</option>
-      </select>
+      تعداد اعتبار برای خرید
+      <input class="tag-quantity-input" type="number" min="1" max="500" value="1" inputmode="numeric" aria-label="تعداد اعتبار {{ package.name }}">
     </label>
     <button class="button button-primary tag-buy-button" type="button" data-package="{{ package.id }}">
-      انتخاب کالا و پرداخت
+      خرید اعتبار
     </button>
   </article>
   {% endfor %}
+</section>
+
+<section class="tag-banner-purchase" id="bannerPackages" aria-labelledby="bannerPurchaseTitle">
+  <div class="tag-banner-heading">
+    <div>
+      <span class="section-kicker">🖼️ جایگاه تبلیغاتی محدود</span>
+      <h2 id="bannerPurchaseTitle">کارت بنر ۲۴ ساعته کی‌داره</h2>
+      <p>پس از پرداخت موفق، کارت فروشگاهت خودکار وارد چرخه بنرهای کی‌داره می‌شود. فقط ۱۰ جایگاه فعال وجود دارد.</p>
+    </div>
+    <div class="tag-banner-price">{{ "{:,}".format(banner_package.price) }} <small>تومان / ۲۴ ساعت</small></div>
+  </div>
+  <div class="tag-banner-controls">
+    <label class="tag-select" for="bannerCampaignSelect">
+      محل نمایش یا جشنواره
+      <select id="bannerCampaignSelect">
+        {% for key, label in banner_campaigns.items() %}
+        <option value="{{ key }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="tag-banner-capacity" id="bannerCapacity" role="status" aria-live="polite">در حال بررسی ظرفیت بنرها…</div>
+    <button class="button button-primary tag-buy-button" id="storeBannerBuyButton" type="button" data-package="{{ banner_package.id }}">
+      خرید و فعال‌سازی خودکار
+    </button>
+  </div>
+  <p class="tag-banner-note">اگر هر ۱۰ جایگاه پر باشد، پیش از پرداخت زمان تخمینی شروع نمایش را می‌بینی. پس از پرداخت موفق، سفارش به صف قطعی می‌رود و با آزاد شدن جایگاه خودکار فعال می‌شود. ۲۴ ساعت نمایش از لحظه فعال‌سازی محاسبه می‌شود.</p>
+</section>
+
+<p id="bannerBuyStatus" class="tag-buy-status" role="status" aria-live="polite"></p>
+
+<section class="tag-owned-panel page-panel" id="myStoreBannerPanel">
+  <h2>بنرهای من و صف انتظار</h2>
+  <p class="muted-copy">وضعیت بنرهای فعال و سفارش‌های پرداخت‌شده در صف انتظار را اینجا می‌بینی.</p>
+  <div id="storeBannerOwned" class="tag-owned-list" aria-busy="true">در حال بارگذاری…</div>
 </section>
 
 <p id="tagBuyStatus" class="tag-buy-status" role="status" aria-live="polite"></p>
@@ -143,5 +173,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/seller-tags.js') }}?v=20261114" defer></script>
+<script src="{{ url_for('static', filename='js/seller-tags.js') }}?v=20261214" defer></script>
 {% endblock %}

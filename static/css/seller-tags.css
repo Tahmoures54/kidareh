@@ -392,3 +392,55 @@
     background: #2E2208; border-color: #92400E; color: #FBBF24;
   }
 }
+
+/* Unified Kidareh sales center: 24-hour banner purchase */
+.tag-banner-purchase {
+  margin: 1.5rem 0 0.6rem;
+  padding: clamp(1.1rem, 3vw, 1.6rem);
+  border: 1px solid #B9E6E0;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #F0FDFA 0%, #FFFFFF 65%, #ECFEFF 100%);
+  box-shadow: 0 8px 26px rgba(8, 127, 140, .07);
+}
+.tag-banner-heading {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 1.25rem; margin-bottom: 1.15rem;
+}
+.tag-banner-heading h2 {
+  margin: .35rem 0 .25rem; color: #123C43;
+  font-size: clamp(1.15rem, 3vw, 1.45rem); font-weight: 900;
+}
+.tag-banner-heading p, .tag-banner-note {
+  margin: 0; color: #60797B; font-size: .86rem; line-height: 1.85;
+}
+.tag-banner-price {
+  flex: 0 0 auto; color: #087F8C; font-size: 1.45rem; font-weight: 900;
+  white-space: nowrap;
+}
+.tag-banner-price small { display: block; color: #6A8182; font-size: .72rem; font-weight: 700; }
+.tag-banner-controls {
+  display: grid; grid-template-columns: minmax(180px, 1fr) minmax(150px, .7fr) minmax(190px, .8fr);
+  align-items: end; gap: .8rem;
+}
+.tag-banner-capacity {
+  min-height: 46px; display: flex; align-items: center;
+  padding: .65rem .85rem; border: 1px solid #D6EAE6;
+  border-radius: 11px; background: rgba(255,255,255,.8);
+  color: #426B68; font-size: .82rem; font-weight: 800;
+}
+.tag-banner-capacity.is-full { color: #B91C1C; border-color: #FECACA; background: #FEF2F2; }
+.tag-banner-controls .tag-buy-button { margin: 0; min-height: 46px; }
+.tag-banner-note { margin-top: .9rem; font-size: .76rem; }
+@media (max-width: 700px) {
+  .tag-banner-heading { flex-direction: column; }
+  .tag-banner-controls { grid-template-columns: 1fr; }
+  .tag-banner-price { font-size: 1.25rem; }
+}
+@media (prefers-color-scheme: dark) {
+  .tag-banner-purchase { background: linear-gradient(135deg, #102D35, #111B2A); border-color: #245B60; }
+  .tag-banner-heading h2 { color: #E2E8F0; }
+  .tag-banner-heading p, .tag-banner-note { color: #B6C2D2; }
+  .tag-banner-price { color: #5EEAD4; }
+  .tag-banner-capacity { background: #17243A; border-color: #334155; color: #B6C2D2; }
+  .tag-banner-capacity.is-full { background: #3B1820; border-color: #7F1D1D; color: #FCA5A5; }
+}

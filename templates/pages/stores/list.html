@@ -9,6 +9,43 @@
    Scoped styles; safe for base.html
 ========================================= */
 
+/* Paid store banner carousel: no more than ten active cards */
+.store-ad-banner { margin: 0 0 28px; }
+.store-ad-banner[hidden] { display: none !important; }
+.store-ad-banner-frame {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 42%;
+  min-height: 190px; overflow: hidden; border-radius: 22px;
+  border: 1px solid #D6EAE6; background: linear-gradient(120deg, #E9F8F5, #F8FCFB);
+  box-shadow: 0 8px 26px rgba(8, 90, 90, .07);
+}
+.store-ad-slide { display: none; min-width: 0; }
+.store-ad-slide.is-active { display: contents; }
+.store-ad-copy { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 22px 26px; }
+.store-ad-label { display: inline-flex; align-items: center; gap: 8px; color: #0B7777; font-size: 11px; font-weight: 900; }
+.store-ad-label span { padding: 4px 8px; border-radius: 7px; background: #D7F3ED; color: #086A63; }
+.store-ad-copy h3 { margin: 0; color: #153B42; font-size: clamp(18px, 2.8vw, 25px); font-weight: 900; }
+.store-ad-copy p { margin: 0; color: #5C777B; font-size: 13px; line-height: 1.8; }
+.store-ad-visit { align-self: flex-start; margin-top: 5px; padding: 8px 14px; border-radius: 10px; background: #087F8C; color: #fff; font-size: 12px; font-weight: 800; text-decoration: none; }
+.store-ad-image { min-height: 190px; background: #DDF2EE; }
+.store-ad-image img { display: block; width: 100%; height: 100%; min-height: 190px; object-fit: cover; }
+.store-ad-dots { display: flex; justify-content: center; gap: 7px; margin-top: 10px; }
+.store-ad-dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: #B8D5D1; cursor: pointer; }
+.store-ad-dots button[aria-current="true"] { width: 22px; border-radius: 8px; background: #087F8C; }
+@media (max-width: 600px) {
+  .store-ad-banner { margin-bottom: 20px; }
+  .store-ad-banner-frame { grid-template-columns: 1fr; min-height: 0; }
+  .store-ad-image { grid-row: 1; min-height: 150px; max-height: 170px; }
+  .store-ad-image img { min-height: 150px; max-height: 170px; }
+  .store-ad-copy { padding: 16px 18px 19px; }
+  .store-ad-copy h3 { font-size: 19px; }
+}
+@media (prefers-color-scheme: dark) {
+  .store-ad-banner-frame { background: #132A32; border-color: #31535A; }
+  .store-ad-copy h3 { color: #E2F3F1; }
+  .store-ad-copy p { color: #B5CFCC; }
+}
+
+
 .stores-page {
     --stores-primary: #087f8c;
     --stores-primary-dark: #06636e;
@@ -544,6 +581,11 @@
                 جست‌وجوی فروشگاه
             </button>
         </form>
+    </section>
+
+    <section id="storeAdBanner" class="store-ad-banner" aria-label="بنرهای تبلیغاتی فروشگاه‌ها" hidden>
+        <div id="storeAdBannerFrame" class="store-ad-banner-frame" aria-live="off"></div>
+        <div id="storeAdBannerDots" class="store-ad-dots" aria-label="انتخاب بنر"></div>
     </section>
 
     <section class="stores-results" aria-labelledby="storesResultsTitle">
