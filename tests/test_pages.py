@@ -486,6 +486,14 @@ def test_buyer_registration_does_not_require_city_and_uses_optional_homepage_cit
     assert user["city"] == ""
 
 
+def test_seller_account_route_redirects_to_business_center(monkeypatch, tmp_path):
+    client = _setup(monkeypatch, tmp_path, "seller-account-route.sqlite3")
+    _sign_in_test_seller(client)
+    response = client.get("/account")
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/seller")
+
+
 def test_buyer_account_does_not_expose_seller_dashboard_shortcut():
     template = _read_project_file("templates", "pages", "account", "profile.html")
     assert 'href="/seller"' not in template
