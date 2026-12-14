@@ -694,6 +694,28 @@ def test_first_product_form_is_minimal_and_uses_store_defaults():
     assert 'مشاهده فروشگاه' in script
 
 
+def test_shared_import_map_is_valid_json_on_rendered_pages(client):
+    html = client.get("/").get_data(as_text=True)
+    match = re.search(
+        r'<script[^>]+type="importmap"[^>]*>\\s*(\\{.*?\\})\\s*</script>',
+        html,
+        flags=re.DOTALL,
+    )
+    assert match, "the shared ES module import map must be present"
+    imports = json.loads(match.group(1))["imports"]
+    assert "kidareh-header-auth" in imports
+    assert "header-auth.js" in imports["kidareh-header-auth"]
+
+
+def test_buyer_registration_defaults_to_buyer_but_seller_intent_is_preserved():
+    profile = read("templates/pages/auth/complete_profile.html")
+    script = read("static/js/auth/complete-profile.js")
+    assert 'name="role" value="buyer" checked' in profile
+    assert 'name="role" value="seller">' in profile
+    assert 'requestedPath === "/seller"' in script
+    assert 'Auth.redirectForUser(data.user, next)' in script
+
+
 def test_registration_defers_store_details_to_seller_onboarding(client):
     phone = client.get("/register").get_data(as_text=True)
     assert 'id="registerPhone"' in phone
