@@ -46,7 +46,7 @@ def test_authenticated_pages_and_api_are_not_intercepted():
 def test_previous_runtime_html_cache_is_retired():
     source = SERVICE_WORKER.read_text(encoding="utf-8")
 
-    cache_version = re.search(r'const CACHE_VERSION = "v(\\d+)";', source)
+    cache_version = re.search(r'const CACHE_VERSION = "v(\d+)";', source)
     assert cache_version, "service-worker shell cache version must be declared"
     assert int(cache_version.group(1)) >= 11
     assert "RUNTIME_CACHE" not in source
