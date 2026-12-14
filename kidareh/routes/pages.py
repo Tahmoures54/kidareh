@@ -227,6 +227,8 @@ def monetization_page():
     required = _registration_required()
     if required:
         return required
+    if current_user().get("role") != "seller":
+        return redirect("/account")
     # Imported lazily: the monetization module owns the package catalogue.
     from .monetization import PACKAGES, TAG_PACKAGES
 
