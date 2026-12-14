@@ -697,7 +697,7 @@ def test_first_product_form_is_minimal_and_uses_store_defaults():
 def test_shared_import_map_is_valid_json_on_rendered_pages(client):
     html = client.get("/").get_data(as_text=True)
     match = re.search(
-        r'<script[^>]+type="importmap"[^>]*>\\s*(\\{.*?\\})\\s*</script>',
+        r'<script[^>]+type="importmap"[^>]*>\s*(\{.*?\})\s*</script>',
         html,
         flags=re.DOTALL,
     )
