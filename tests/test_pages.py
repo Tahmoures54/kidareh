@@ -448,3 +448,48 @@ def test_public_store_and_product_pages_expose_social_share_metadata_and_actions
     assert "navigator.share" in pages_script
     assert "navigator.clipboard.writeText(url)" in pages_script
     assert 'shareStore.dataset.shareTitle="ویترین "+s.name;' in pages_script
+
+def test_buyer_registration_does_not_require_city_and_uses_optional_homepage_city(monkeypatch, tmp_path):
+    client = _setup(monkeypatch, tmp_path, "buyer-city-optional.sqlite3")
+    flow_id = "buyer-profile-without-city"
+    with app_module.get_connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO auth_flows (
+                id, phone, state, challenge_id, terms_accepted_at,
+                expires_at, created_at, updated_at
+            )
+            VALUES (?, ?, 'profile_pending', ?, ?, ?, ?, ?)
+            """,
+            (flow_id, "09127770000", "challenge-unused", "accepted", 9999999999, 1, 1),
+        )
+        connection.commit()
+
+    with client.session_transaction() as browser_session:
+        browser_session["auth_flow_id"] = flow_id
+        browser_session["csrf_token"] = "buyer-test-token"
+
+    response = client.post(
+        "/api/auth/complete-profile",
+        json={"name": "خریدار آزمایشی", "role": "buyer"},
+        headers={"X-CSRF-Token": "buyer-test-token"},
+    )
+    assert response.status_code == 200
+    assert response.get_json()["user"]["city"] == ""
+
+    with app_module.get_connection() as connection:
+        user = connection.execute(
+            "SELECT name, role, city FROM users WHERE phone = ?",
+            ("09127770000",),
+        ).fetchone()
+    assert user["role"] == "buyer"
+    assert user["city"] == ""
+
+
+def test_buyer_account_does_not_expose_seller_dashboard_shortcut():
+    template = _read_project_file("templates", "pages", "account", "profile.html")
+    assert 'href="/seller"' not in template
+    assert "کالاهای ذخیره‌شده" in template
+    assert "فروشگاه‌های دنبال‌شده" in template
+    assert "گفت‌وگوها" in template
+
