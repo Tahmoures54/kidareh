@@ -105,6 +105,61 @@
       more.style.display=state.hasMore?"block":"none";
     } catch(e){if(!append) target.innerHTML='<div class="empty-page-state">'+escapeHTML(e.message)+'</div>';}
   }
+  async function loadStoreBanner(city = "") {
+    const shell = document.querySelector("#storeAdBanner");
+    const frame = document.querySelector("#storeAdBannerFrame");
+    const dots = document.querySelector("#storeAdBannerDots");
+    if (!shell || !frame || !dots) return;
+    try {
+      const qs = new URLSearchParams();
+      if (city) qs.set("city", city);
+      const data = await api("/api/monetization/sponsored?" + qs.toString());
+      const items = (data.items || []).slice(0, 10);
+      if (!items.length) {
+        shell.hidden = true;
+        if (window.__kidarehBannerTimer) window.clearInterval(window.__kidarehBannerTimer);
+        window.__kidarehBannerTimer = null;
+        return;
+      }
+      let activeIndex = 0;
+      const render = () => {
+        const item = items[activeIndex];
+        const image = item.image_path
+          ? '<img src="' + escapeHTML(item.image_path) + '" alt="" loading="lazy">'
+          : '<div class="store-ad-image" aria-hidden="true"></div>';
+        frame.innerHTML =
+          '<div class="store-ad-copy">' +
+            '<div class="store-ad-label"><span>تبلیغ</span>' + escapeHTML(item.campaign_label || "بنر کی‌داره") + '</div>' +
+            '<h3>' + escapeHTML(item.name || "فروشگاه کی‌داره") + '</h3>' +
+            '<p>' + escapeHTML(item.city || "") + ' · ' + escapeHTML(item.description || "برای دیدن کالاهای این فروشگاه وارد ویترین شوید.") + '</p>' +
+            '<a class="store-ad-visit" href="/store/' + encodeURIComponent(item.id) + '">مشاهده ویترین فروشگاه ←</a>' +
+          '</div>' +
+          '<div class="store-ad-image">' + image + '</div>';
+        dots.innerHTML = items.map((entry, index) =>
+          '<button type="button" data-banner-index="' + index + '" aria-label="نمایش بنر ' + (index + 1) + '" aria-current="' + (index === activeIndex ? "true" : "false") + '"></button>'
+        ).join("");
+      };
+      dots.onclick = (event) => {
+        const button = event.target.closest("[data-banner-index]");
+        if (!button) return;
+        activeIndex = Number(button.dataset.bannerIndex);
+        render();
+      };
+      render();
+      shell.hidden = false;
+      if (window.__kidarehBannerTimer) window.clearInterval(window.__kidarehBannerTimer);
+      window.__kidarehBannerTimer = null;
+      if (items.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        window.__kidarehBannerTimer = window.setInterval(() => {
+          activeIndex = (activeIndex + 1) % items.length;
+          render();
+        }, 5000);
+      }
+    } catch (_) {
+      shell.hidden = true;
+    }
+  }
+
   async function loadStores(container, query="", options={}) {
     const target=document.querySelector(container);if(!target)return;
     const city=String(options.city||"").trim();
@@ -139,7 +194,14 @@
     const queryInput=document.querySelector("#storeQuery");
     const cityInput=document.querySelector("#storeCity");
     if(!target || !form || !queryInput || !cityInput) return;
-    const run=()=>loadStores("#pageStores", queryInput.value.trim(), {city: cityInput.value.trim()});
+    try {
+      if (!cityInput.value) cityInput.value = localStorage.getItem("kidareh.marketCity") || "";
+    } catch (_) { /* City selection remains optional when storage is unavailable. */ }
+    const run=()=>{
+      const city = cityInput.value.trim();
+      loadStoreBanner(city);
+      return loadStores("#pageStores", queryInput.value.trim(), {city});
+    };
     form.addEventListener("submit", event=>{event.preventDefault();run();});
     queryInput.addEventListener("search", run);
     cityInput.addEventListener("change", run);
