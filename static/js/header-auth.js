@@ -26,6 +26,18 @@
     .then((response) => response.ok ? response.json() : Promise.reject(new Error("وضعیت حساب بررسی نشد.")))
     .then((data) => {
       const signedIn = Boolean(data.user);
+      const buyerAccount = data.user?.role === "buyer";
+      const sellerAccount = data.user?.role === "seller";
+      document.querySelectorAll('a[href^="/seller"], a[href="/monetization"]').forEach((link) => {
+        if (signedIn && buyerAccount) setVisible(link, false);
+      });
+      if (sellerAccount) {
+        accountLink.href = "/seller";
+        accountLink.textContent = "مدیریت فروشگاه";
+      } else {
+        accountLink.href = "/account";
+        accountLink.textContent = "حساب من";
+      }
       setVisible(loginLink, !signedIn);
       setVisible(registerLink, !signedIn);
       setVisible(accountLink, signedIn);

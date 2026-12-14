@@ -118,7 +118,6 @@ def test_dedicated_marketplace_pages_render(monkeypatch, tmp_path):
         ("/search", "جست‌وجوی کالا"),
         ("/stores", "فروشگاه‌های شهر"),
         ("/seller", "پنل مدیریت فروشگاه"),
-        ("/account", "حساب کاربری"),
         ("/saved", "محصولات ذخیره‌شده"),
         ("/following", "فروشگاه‌های دنبال‌شده"),
     ]
@@ -203,6 +202,45 @@ def test_seller_dashboard_has_storefront_first_layout_and_product_actions(monkey
     compact = dashboard_css.replace(" ", "").replace("\n", "").replace("\t", "")
     assert ".seller-quick-link{display:flex" in compact
     assert "min-height:48px" in compact
+
+
+def test_authenticated_users_are_redirected_away_from_login(monkeypatch, tmp_path):
+    client = _setup(monkeypatch, tmp_path, "login-role-redirect.sqlite3")
+    with app_module.get_connection() as connection:
+        buyer_id = connection.execute(
+            "INSERT INTO users (name, phone, password_hash, role) VALUES (?, ?, ?, ?)",
+            ("خریدار آزمایشی", "09129990003", "test-hash", "buyer"),
+        ).lastrowid
+        connection.commit()
+    with client.session_transaction() as session:
+        session["user_id"] = buyer_id
+    buyer_response = client.get("/login")
+    assert buyer_response.status_code == 302
+    assert buyer_response.headers["Location"].endswith("/account")
+
+
+def test_seller_account_route_redirects_to_business_center(monkeypatch, tmp_path):
+    client = _setup(monkeypatch, tmp_path, "seller-account-route.sqlite3")
+    _sign_in_test_seller(client)
+    response = client.get("/account")
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/seller")
+
+
+def test_buyer_cannot_open_seller_management_pages(monkeypatch, tmp_path):
+    client = _setup(monkeypatch, tmp_path, "buyer-seller-route-guard.sqlite3")
+    with app_module.get_connection() as connection:
+        user_id = connection.execute(
+            "INSERT INTO users (name, phone, password_hash, role) VALUES (?, ?, ?, ?)",
+            ("خریدار آزمایشی", "09129990002", "test-hash", "buyer"),
+        ).lastrowid
+        connection.commit()
+    with client.session_transaction() as session:
+        session["user_id"] = user_id
+    for path in ("/seller", "/seller/tags", "/monetization"):
+        response = client.get(path)
+        assert response.status_code == 302, path
+        assert response.headers["Location"].endswith("/account"), path
 
 
 def test_global_header_exposes_logout_controls_for_authenticated_users(monkeypatch, tmp_path):
@@ -294,9 +332,9 @@ def test_city_combobox_uses_full_location_api_and_starts_with_popular_cities(mon
     with client.session_transaction() as browser_session:
         browser_session["auth_flow_id"] = "pending-profile-flow"
     profile_html = client.get("/register/profile").get_data(as_text=True)
-    assert 'id="profileCity"' in profile_html and 'name="city"' in profile_html
-    assert 'list="iranCityOptions"' in profile_html
-    assert "data-iran-location" in profile_html
+    assert 'id="profileCity"' not in profile_html
+    assert 'name="city"' not in profile_html
+    assert "شهر بازار همان انتخاب صفحه اصلی است" in profile_html
     seller_template = _read_project_file("templates", "pages", "seller", "dashboard.html")
     assert 'name="city"' in seller_template
     assert 'list="iranCityOptions"' in seller_template
@@ -448,3 +486,48 @@ def test_public_store_and_product_pages_expose_social_share_metadata_and_actions
     assert "navigator.share" in pages_script
     assert "navigator.clipboard.writeText(url)" in pages_script
     assert 'shareStore.dataset.shareTitle="ویترین "+s.name;' in pages_script
+
+def test_buyer_registration_does_not_require_city_and_uses_optional_homepage_city(monkeypatch, tmp_path):
+    client = _setup(monkeypatch, tmp_path, "buyer-city-optional.sqlite3")
+    flow_id = "buyer-profile-without-city"
+    with app_module.get_connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO auth_flows (
+                id, phone, state, challenge_id, terms_accepted_at,
+                expires_at, created_at, updated_at
+            )
+            VALUES (?, ?, 'profile_pending', ?, ?, ?, ?, ?)
+            """,
+            (flow_id, "09127770000", "challenge-unused", "accepted", 9999999999, 1, 1),
+        )
+        connection.commit()
+
+    with client.session_transaction() as browser_session:
+        browser_session["auth_flow_id"] = flow_id
+        browser_session["csrf_token"] = "buyer-test-token"
+
+    response = client.post(
+        "/api/auth/complete-profile",
+        json={"name": "خریدار آزمایشی", "role": "buyer"},
+        headers={"X-CSRF-Token": "buyer-test-token"},
+    )
+    assert response.status_code == 200
+    assert response.get_json()["user"]["city"] == ""
+
+    with app_module.get_connection() as connection:
+        user = connection.execute(
+            "SELECT name, role, city FROM users WHERE phone = ?",
+            ("09127770000",),
+        ).fetchone()
+    assert user["role"] == "buyer"
+    assert user["city"] == ""
+
+
+def test_buyer_account_does_not_expose_seller_dashboard_shortcut():
+    template = _read_project_file("templates", "pages", "account", "profile.html")
+    assert 'href="/seller"' not in template
+    assert "کالاهای ذخیره‌شده" in template
+    assert "فروشگاه‌های دنبال‌شده" in template
+    assert "گفت‌وگوها" in template
+

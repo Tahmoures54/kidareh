@@ -789,11 +789,11 @@ def complete_profile():
     profile_city = normalize_location_name(
         raw_city if isinstance(raw_city, str) else ""
     )
-    if role == "buyer" and not is_city_name(profile_city):
-        return jsonify({
-            "error": "invalid_city",
-            "message": "شهر محل سکونت را از فهرست شهرهای معتبر انتخاب کنید.",
-        }), 400
+    if role != "buyer" or not is_city_name(profile_city):
+        # The buyer market city is chosen on the homepage and may not have
+        # been selected yet. An absent or stale browser value must never block
+        # account creation; only a valid selected city is saved to the profile.
+        profile_city = ""
 
     now = time.time()
     try:

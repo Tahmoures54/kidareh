@@ -572,7 +572,7 @@ def test_auth_pages_preserve_requested_seller_destination():
     assert 'window.location.assign(authUrl("/register"))' in script
     assert "const destination =" in script
     assert "requestedNext ||" in script
-    assert 'data.user.role === "seller" ? "/seller" : "/"' in script
+    assert "redirectForUser(data.user, requestedNext)" in script
 
 
 def test_home_navigation_omits_redundant_home_links_but_inner_pages_keep_home(client):
@@ -694,6 +694,32 @@ def test_first_product_form_is_minimal_and_uses_store_defaults():
     assert 'مشاهده فروشگاه' in script
 
 
+def test_shared_import_map_is_valid_json_on_rendered_pages(client):
+    html = client.get("/").get_data(as_text=True)
+    match = re.search(
+        r'<script[^>]+type="importmap"[^>]*>\s*(\{.*?\})\s*</script>',
+        html,
+        flags=re.DOTALL,
+    )
+    assert match, "the shared ES module import map must be present"
+    imports = json.loads(match.group(1))["imports"]
+    assert "kidareh-header-auth" in imports
+    assert "header-auth.js" in imports["kidareh-header-auth"]
+
+
+def test_buyer_registration_defaults_to_buyer_but_seller_intent_is_preserved():
+    profile = read("templates/pages/auth/complete_profile.html")
+    legacy_profile = read("templates/pages/auth/register.html")
+    script = read("static/js/auth/complete-profile.js")
+    legacy_script = read("static/js/auth-pages.js")
+    assert 'name="role" value="buyer" checked' in profile
+    assert 'name="role" value="seller">' in profile
+    assert 'requestedPath === "/seller"' in script
+    assert 'Auth.redirectForUser(data.user, next)' in script
+    assert 'id="buyerCity"' not in legacy_profile
+    assert 'localStorage.getItem("kidareh.marketCity")' in legacy_script
+
+
 def test_registration_defers_store_details_to_seller_onboarding(client):
     phone = client.get("/register").get_data(as_text=True)
     assert 'id="registerPhone"' in phone
@@ -712,9 +738,10 @@ def test_registration_defers_store_details_to_seller_onboarding(client):
     assert 'window.location.assign(Auth.nextUrl("/register/profile"))' in verify_script
 
     profile_template = read("templates/pages/auth/complete_profile.html")
-    assert 'id="profileCity"' in profile_template
+    assert 'id="profileCity"' not in profile_template
+    assert 'name="city"' not in profile_template
     assert 'name="role"' in profile_template
-    assert 'data-iran-location' in profile_template
+    assert "شهر بازار همان انتخاب صفحه اصلی است" in profile_template
 
     store_template = read("templates/pages/auth/create_store.html")
     assert 'id="createStoreForm"' in store_template

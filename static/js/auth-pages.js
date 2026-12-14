@@ -40,6 +40,12 @@
   const feedback = document.querySelector("#authFeedback");
   const tokenMeta = document.querySelector('meta[name="csrf-token"]');
   const buyerDetails = document.querySelector("#buyerDetails");
+  if (isRegister) {
+    const sellerIntent = requestedNext === "/seller" || requestedNext.startsWith("/seller/")
+      || requestedNext === "/monetization";
+    const defaultRole = form.querySelector('input[name="role"][value="' + (sellerIntent ? "seller" : "buyer") + '"]');
+    if (defaultRole) defaultRole.checked = true;
+  }
 
   const stepsIndicator = document.querySelector(
     isRegister ? "#registerStepsIndicator" : "#loginStepsIndicator"
@@ -183,14 +189,11 @@
   function syncSellerDetails() {
     const isSeller = selectedRole() === "seller";
 
-    if (buyerDetails) {
-      buyerDetails.hidden = isSeller;
-    }
-
+    if (buyerDetails) buyerDetails.hidden = true;
     const buyerCity = form.elements.city;
     if (buyerCity) {
-      buyerCity.required = !isSeller;
-      buyerCity.disabled = isSeller;
+      buyerCity.required = false;
+      buyerCity.disabled = true;
     }
 
     const sellerDetails = document.querySelector("#sellerDetails");
@@ -451,11 +454,17 @@
 
           message("ورود موفق بود؛ در حال انتقال…");
 
-          const destination =
-            requestedNext ||
-            (data.user.role === "seller" ? "/seller" : "/");
-
-          window.location.assign(destination);
+          if (window.KidarehAuth?.redirectForUser) {
+            await window.KidarehAuth.redirectForUser(data.user, requestedNext);
+          } else {
+            const sellerOnly = requestedNext === "/seller"
+              || requestedNext.startsWith("/seller/")
+              || requestedNext === "/monetization";
+            const destination = data.user.role === "seller"
+              ? (requestedNext || "/seller")
+              : (sellerOnly ? "/account" : (requestedNext || "/account"));
+            window.location.assign(destination);
+          }
           return;
         }
 
@@ -486,13 +495,14 @@
 
       if (currentStep === "profile") {
         const role = selectedRole();
+        let marketCity = "";
+        try { marketCity = localStorage.getItem("kidareh.marketCity") || ""; }
+        catch (_) { /* A missing browser preference must not block signup. */ }
 
         const payload = {
           name: (form.elements.name?.value || "").trim(),
           role,
-          city: role === "buyer"
-            ? (form.elements.city?.value || "").trim()
-            : "",
+          city: role === "buyer" ? marketCity : "",
         };
 
         const data = await api("complete-profile", payload);

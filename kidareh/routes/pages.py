@@ -205,6 +205,8 @@ def seller_dashboard_page():
     required = _registration_required()
     if required:
         return required
+    if current_user().get("role") != "seller":
+        return redirect("/account")
     return render_marketplace_page("pages/seller/dashboard.html", categories=CATEGORIES)
 
 
@@ -213,6 +215,8 @@ def seller_tags_page():
     required = _registration_required()
     if required:
         return required
+    if current_user().get("role") != "seller":
+        return redirect("/account")
     from .monetization import TAG_PACKAGES
 
     return render_marketplace_page("pages/seller/tags.html", tag_packages=TAG_PACKAGES)
@@ -223,6 +227,8 @@ def monetization_page():
     required = _registration_required()
     if required:
         return required
+    if current_user().get("role") != "seller":
+        return redirect("/account")
     # Imported lazily: the monetization module owns the package catalogue.
     from .monetization import PACKAGES, TAG_PACKAGES
 
@@ -238,6 +244,8 @@ def account_page():
     required = _registration_required()
     if required:
         return required
+    if current_user().get("role") == "seller":
+        return redirect("/seller")
     return render_marketplace_page("pages/account/profile.html")
 
 
@@ -316,6 +324,9 @@ def terms_page():
 
 @bp.get("/login")
 def login_page():
+    user = current_user()
+    if user:
+        return redirect("/seller" if user.get("role") == "seller" else "/account")
     return render_marketplace_page("pages/auth/login.html")
 
 

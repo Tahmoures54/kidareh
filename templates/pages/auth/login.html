@@ -236,5 +236,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/auth-pages.js') }}?v=20261214-otp-celebration" defer></script>
+<script src="{{ url_for('static', filename='js/auth/auth-common.js') }}?v=20261214-role-redirect" defer></script>
+<script src="{{ url_for('static', filename='js/auth-pages.js') }}?v=20261214-role-redirect" defer></script>
 {% endblock %}

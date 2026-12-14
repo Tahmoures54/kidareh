@@ -239,31 +239,44 @@ def test_seller_signup_defers_store_creation_to_onboarding(
     assert detail.status_code == 200
 
 
-def test_buyer_signup_validates_the_residential_city(app, client, monkeypatch):
+def test_buyer_signup_does_not_require_residential_city(app, client, monkeypatch):
     code = _request_otp(
         client, "09121110001", monkeypatch, registering=True, role="buyer"
     )
-    client.post(
+    verified = client.post(
         "/api/auth/verify-otp",
         json={"code": code},
         headers={"X-CSRF-Token": CSRF},
     )
+    assert verified.status_code == 200
+    assert verified.get_json()["phone_verified"] is True
 
-    rejected = client.post(
+    created = client.post(
         "/api/auth/complete-profile",
         headers={"X-CSRF-Token": CSRF},
-        json={"name": "خریدار تازه", "role": "buyer", "city": "شهر خیالی"},
+        json={"name": "خریدار تازه", "role": "buyer"},
     )
-    assert rejected.status_code == 400
-    assert rejected.get_json()["error"] == "invalid_city"
+    assert created.status_code == 200, created.get_json()
+    assert created.get_json()["user"]["city"] == ""
 
-    accepted = client.post(
+    # A stale or invalid browser-side city is optional too; it cannot block
+    # account creation or be persisted as a residential address.
+    code = _request_otp(
+        client, "09121110004", monkeypatch, registering=True, role="buyer"
+    )
+    verified = client.post(
+        "/api/auth/verify-otp",
+        json={"code": code},
+        headers={"X-CSRF-Token": CSRF},
+    )
+    assert verified.status_code == 200
+    created = client.post(
         "/api/auth/complete-profile",
         headers={"X-CSRF-Token": CSRF},
-        json={"name": "خریدار تازه", "role": "buyer", "city": "تهران"},
+        json={"name": "خریدار دوم", "role": "buyer", "city": "شهر خیالی"},
     )
-    assert accepted.status_code == 200
-    assert accepted.get_json()["user"]["city"] == "تهران"
+    assert created.status_code == 200, created.get_json()
+    assert created.get_json()["user"]["city"] == ""
 
 
 # ---------------------------------------------------------------------------

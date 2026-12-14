@@ -17,6 +17,14 @@
     const destination = safeNext(params.get("next") || "");
     return path + (destination ? "?next=" + encodeURIComponent(destination) : "");
   }
+  function safeNextForUser(user, value) {
+    const destination = safeNext(value);
+    if (!destination) return "";
+    const pathname = destination.split(/[?#]/, 1)[0];
+    const sellerOnly = pathname === "/seller" || pathname.startsWith("/seller/")
+      || pathname === "/monetization";
+    return user?.role === "seller" || !sellerOnly ? destination : "";
+  }
   async function api(path, payload, options = {}) {
     const method = options.method || (payload === undefined ? "GET" : "POST");
     const headers = { Accept: "application/json", ...(options.headers || {}) };
@@ -43,7 +51,7 @@
     element.setAttribute("role", isError ? "alert" : "status");
   }
   async function redirectForUser(user, preferredNext = "") {
-    const destination = safeNext(preferredNext);
+    const destination = safeNextForUser(user, preferredNext);
     if (user?.role === "seller") {
       try {
         const store = await api("/api/my/store");
@@ -56,5 +64,5 @@
     }
     window.location.assign(destination || "/account");
   }
-  window.KidarehAuth = Object.freeze({ api, digits, feedback, nextUrl, safeNext, redirectForUser });
+  window.KidarehAuth = Object.freeze({ api, digits, feedback, nextUrl, safeNext, safeNextForUser, redirectForUser });
 })();
