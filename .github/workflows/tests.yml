@@ -85,8 +85,10 @@ jobs:
           SECRET_KEY: test-secret-key-not-for-production
           FLASK_ENV: testing
 
-      - name: Run PostgreSQL adapter integration tests
-        run: python -m pytest -q --tb=short tests/test_postgres_database.py
+      - name: Run PostgreSQL adapter and listings regression tests
+        # Keep the PostgreSQL-only regression suite explicit: passing a single
+        # test file to pytest does not discover other test_*.py files.
+        run: python -m pytest -q --tb=short tests/test_postgres_database.py tests/test_postgres_listings_regression.py
         env:
           KIDAREH_TEST_POSTGRES_URL: postgresql+psycopg://postgres:postgres@localhost:5432/kidareh_test
 
