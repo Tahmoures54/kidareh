@@ -521,6 +521,15 @@ def create_listing():
     availability_status = payload.get("availability_status", "ask")
     if availability_status not in {"in_stock", "out_of_stock", "ask"}:
         return jsonify({"error": "invalid_availability_status", "message": "وضعیت موجودی معتبر نیست."}), 400
+    raw_stock = payload.get("stock_quantity", "")
+    try:
+        stock_quantity = int(raw_stock) if raw_stock not in (None, "") else None
+    except (TypeError, ValueError):
+        stock_quantity = -1
+    if stock_quantity is not None and not 0 <= stock_quantity <= 1000000:
+        return jsonify({"error": "invalid_stock_quantity", "message": "تعداد موجودی باید بین صفر تا یک میلیون باشد."}), 400
+    if stock_quantity is not None:
+        availability_status = "out_of_stock" if stock_quantity == 0 else "in_stock"
     price_updated_at = datetime.now(timezone.utc).isoformat()
     try:
         latitude = float(payload.get("latitude")) if payload.get("latitude") not in (None, "") else None
@@ -581,11 +590,11 @@ def create_listing():
             return jsonify({"error": "store_required", "message": "برای افزودن کالا، ابتدا فروشگاه خود را بسازید."}), 409
         cursor = connection.execute(
             """
-            INSERT INTO listings (title, category, city, price, description, emoji, featured, image_path, seller_phone, owner_id, store_id, latitude, longitude, availability_status, price_updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO listings (title, category, city, price, description, emoji, featured, image_path, seller_phone, owner_id, store_id, latitude, longitude, availability_status, price_updated_at, stock_quantity)
+            VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             RETURNING id
             """,
-            (title.strip(), category, city.strip(), price, description.strip(), "🛍️", image_path, seller_phone, user["id"], store["id"], latitude, longitude, availability_status, price_updated_at),
+            (title.strip(), category, city.strip(), price, description.strip(), "🛍️", image_path, seller_phone, user["id"], store["id"], latitude, longitude, availability_status, price_updated_at, stock_quantity),
         )
         listing_id = cursor.fetchone()["id"]
         row = connection.execute(
@@ -618,7 +627,7 @@ def manage_listing(listing_id: int):
         else:
             image_path = None
             payload = request.get_json(silent=True) or {}
-            allowed = {"title", "category", "city", "price", "description", "seller_phone", "latitude", "longitude", "availability_status"}
+            allowed = {"title", "category", "city", "price", "description", "seller_phone", "latitude", "longitude", "availability_status", "stock_quantity"}
             if not payload or set(payload) - allowed:
                 return jsonify({"error": "invalid_payload"}), 400
             title = payload.get("title", row["title"])
@@ -627,7 +636,17 @@ def manage_listing(listing_id: int):
             description = payload.get("description", row["description"])
             price = payload.get("price", row["price"])
             phone = payload.get("seller_phone", row["seller_phone"])
+            stock_quantity = row["stock_quantity"] if "stock_quantity" in row.keys() else None
+            if "stock_quantity" in payload:
+                try:
+                    stock_quantity = int(payload["stock_quantity"]) if payload["stock_quantity"] not in (None, "") else None
+                except (TypeError, ValueError):
+                    return jsonify({"error": "invalid_stock_quantity", "message": "تعداد موجودی معتبر نیست."}), 400
+                if stock_quantity is not None and not 0 <= stock_quantity <= 1000000:
+                    return jsonify({"error": "invalid_stock_quantity", "message": "تعداد موجودی باید بین صفر تا یک میلیون باشد."}), 400
             availability_status = payload.get("availability_status", row["availability_status"] if "availability_status" in row.keys() else "ask")
+            if "stock_quantity" in payload and stock_quantity is not None:
+                availability_status = "out_of_stock" if stock_quantity == 0 else "in_stock"
             if availability_status not in {"in_stock", "out_of_stock", "ask"}:
                 return jsonify({"error": "invalid_availability_status", "message": "وضعیت موجودی معتبر نیست."}), 400
             price_changed = "price" in payload and str(payload.get("price")) != str(row["price"])
@@ -667,8 +686,8 @@ def manage_listing(listing_id: int):
             if phone and not re.fullmatch(r"09\d{9}", phone):
                 return jsonify({"error": "invalid_seller_phone"}), 400
             connection.execute(
-                "UPDATE listings SET title=?, category=?, city=?, price=?, description=?, seller_phone=?, latitude=?, longitude=?, availability_status=?, price_updated_at=? WHERE id=?",
-                (title.strip(), category, city.strip(), price, description.strip(), phone, latitude, longitude, availability_status, price_updated_at, listing_id),
+                "UPDATE listings SET title=?, category=?, city=?, price=?, description=?, seller_phone=?, latitude=?, longitude=?, availability_status=?, price_updated_at=?, stock_quantity=? WHERE id=?",
+                (title.strip(), category, city.strip(), price, description.strip(), phone, latitude, longitude, availability_status, price_updated_at, stock_quantity, listing_id),
             )
             updated = connection.execute("SELECT * FROM listings WHERE id=?", (listing_id,)).fetchone()
             return jsonify({"item": _attach_active_tags([serialize_listing(updated, include_contact=True)])[0]})

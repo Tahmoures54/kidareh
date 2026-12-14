@@ -3,7 +3,7 @@
 {% block title %}پنل فروشگاه من | کی‌داره{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/seller-dashboard.css') }}?v=20261214-mobile-seller">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/seller-dashboard.css') }}?v=20261214-business-center">
 {% endblock %}
 
 {% block content %}
@@ -62,8 +62,38 @@
     <button class="seller-quick-link primary" type="button"
             data-open-add-product disabled title="در حال آماده‌سازی…">＋ ثبت کالای جدید</button>
     <a class="seller-quick-link" href="#pageListings">▦ مدیریت کالاها</a>
+    <a class="seller-quick-link" href="#sellerInventoryPanel">📦 موجودی انبار</a>
+    <a class="seller-quick-link" href="#sellerFinancePanel">💳 دخل‌وخرج</a>
     <a class="seller-quick-link" href="/seller/tags">🏷️ تگ و معرفی کالا</a>
   </nav>
+
+
+  <section class="page-panel seller-business-panel" id="sellerInventoryPanel">
+    <div class="seller-panel-heading"><span class="seller-panel-icon" aria-hidden="true">📦</span><div><h2>موجودی فروشگاه</h2><p>تعداد واقعی هر کالا را ثبت کن؛ کالاهای کم‌موجود و ناموجود را سریع ببین.</p></div></div>
+    <div class="seller-business-stats">
+      <article><small>کالاهای دارای شمارش</small><strong id="sellerInventoryTracked">—</strong></article>
+      <article><small>موجودی کم</small><strong id="sellerInventoryLow">—</strong></article>
+      <article><small>موجودی صفر</small><strong id="sellerInventoryOut">—</strong></article>
+    </div>
+    <p class="muted-copy">برای تعیین تعداد، در کارت هر کالا مقدار موجودی را وارد و ذخیره کن. خالی گذاشتن تعداد یعنی هنوز شمارش نشده است.</p>
+    <a class="text-link" href="#myProductsPanel">رفتن به فهرست کالاها ←</a>
+  </section>
+  <section class="page-panel seller-business-panel" id="sellerFinancePanel">
+    <div class="seller-panel-heading"><span class="seller-panel-icon" aria-hidden="true">💳</span><div><h2>دخل‌وخرج فروشگاه</h2><p>فروش حضوری و هزینه‌ها را ساده ثبت کن تا جریان مالی فروشگاهت همیشه در کی‌داره بماند.</p></div></div>
+    <div class="seller-business-stats seller-finance-stats">
+      <article><small>فروش ثبت‌شده این ماه</small><strong id="sellerSalesTotal">—</strong><span>تومان</span></article>
+      <article><small>هزینه‌های ثبت‌شده این ماه</small><strong id="sellerExpensesTotal">—</strong><span>تومان</span></article>
+      <article><small>مانده ثبت‌شده</small><strong id="sellerNetTotal">—</strong><span>تومان</span></article>
+    </div>
+    <form id="sellerTransactionForm" class="seller-transaction-form">
+      <label>نوع ثبت<select name="kind" required><option value="sale">فروش حضوری</option><option value="expense">هزینه فروشگاه</option></select></label>
+      <label>مبلغ (تومان)<input name="amount" type="number" min="1" max="1000000000000" step="1" inputmode="numeric" placeholder="مثلاً ۳۵۰۰۰۰" required></label>
+      <label>توضیح کوتاه (اختیاری)<input name="note" maxlength="120" placeholder="مثلاً فروش نقدی یا خرید بسته‌بندی"></label>
+      <button class="button button-primary" type="submit">＋ ثبت</button>
+    </form>
+    <p class="muted-copy" id="sellerFinanceNote" role="status" aria-live="polite">این گزارش بر اساس فروش و هزینه‌هایی است که خودت ثبت می‌کنی؛ سود خالص حسابداری نیست.</p>
+    <div id="sellerTransactionsList" class="seller-transactions-list" aria-live="polite"><p class="muted-copy">در حال دریافت گردش مالی…</p></div>
+  </section>
 
   <section class="page-panel" id="sellerPerformancePanel">
     <div class="seller-panel-heading">
@@ -201,6 +231,9 @@
     <label>قیمت (تومان)
       <input name="price" type="number" min="0" max="1000000000000" step="1" placeholder="مثلاً ۲۵۰۰۰۰" inputmode="numeric" required>
     </label>
+    <label>تعداد موجودی (اختیاری)
+      <input name="stock_quantity" type="number" min="0" max="1000000" step="1" inputmode="numeric" placeholder="اگر شمارش نکرده‌ای خالی بگذار">
+    </label>
     <label>وضعیت موجودی
       <select name="availability_status" required>
         <option value="in_stock" selected>موجود است</option>
@@ -298,6 +331,6 @@
   referrerpolicy="no-referrer"
   defer
 ></script>
-<script src="{{ url_for('static', filename='js/seller.js') }}?v=20261214-quick-add" defer></script>
+<script src="{{ url_for('static', filename='js/seller.js') }}?v=20261214-business-center" defer></script>
 <script src="{{ url_for('static', filename='js/seller-dashboard.js') }}?v=20261203-engagement-metrics" defer></script>
 {% endblock %}

@@ -162,6 +162,9 @@
                 Number(item.price || 0) +
                 '" data-listing-price="' +
                 item.id +
+                '"></label><label class="seller-price-inline">تعداد <input type="number" min="0" max="1000000" step="1" inputmode="numeric" value="' +
+                (item.stock_quantity == null ? "" : Number(item.stock_quantity)) +
+                '" placeholder="ثبت نشده" data-listing-stock="' + item.id +
                 '"></label><button type="button" class="button button-outline" data-save-listing="' +
                 item.id +
                 '">ذخیره</button><select aria-label="وضعیت موجودی" data-listing-availability="' +
@@ -185,6 +188,15 @@
       if (productMetric) productMetric.textContent = fmt.format(items.length) + " کالا";
       const nextStepMetric = document.querySelector("#sellerNextStepMetric");
       if (nextStepMetric) nextStepMetric.textContent = items.length ? "به‌روزرسانی موجودی" : "ثبت اولین کالا";
+      const tracked = items.filter((item) => item.stock_quantity != null);
+      const low = tracked.filter((item) => Number(item.stock_quantity) > 0 && Number(item.stock_quantity) <= Number(item.low_stock_threshold ?? 2));
+      const out = tracked.filter((item) => Number(item.stock_quantity) === 0);
+      const trackedEl = document.querySelector("#sellerInventoryTracked");
+      const lowEl = document.querySelector("#sellerInventoryLow");
+      const outEl = document.querySelector("#sellerInventoryOut");
+      if (trackedEl) trackedEl.textContent = fmt.format(tracked.length);
+      if (lowEl) lowEl.textContent = fmt.format(low.length);
+      if (outEl) outEl.textContent = fmt.format(out.length);
       // The empty-state button was rendered after setAddProductAvailability
       // ran; make sure it also reflects the current state.
       setAddProductAvailability(true);
@@ -484,7 +496,11 @@
           const id = save.dataset.saveListing;
           const input = document.querySelector('[data-listing-price="' + id + '"]');
           const stock = document.querySelector('[data-listing-availability="' + id + '"]');
+          const quantityInput = document.querySelector('[data-listing-stock="' + id + '"]');
           const price = Number(input?.value);
+          const quantityRaw = quantityInput?.value.trim() ?? "";
+          const stockQuantity = quantityRaw === "" ? null : Number(quantityRaw);
+          if (stockQuantity !== null && (!Number.isSafeInteger(stockQuantity) || stockQuantity < 0 || stockQuantity > 1000000)) { notify("تعداد موجودی باید عددی بین صفر تا یک میلیون باشد."); return; }
           if (!Number.isSafeInteger(price) || price < 0 || price > 1000000000000) {
             notify("قیمت معتبر وارد کن.");
             return;
@@ -497,6 +513,7 @@
               body: JSON.stringify({
                 price,
                 availability_status: stock?.value || "ask",
+                stock_quantity: stockQuantity,
               }),
             });
             notify("قیمت و موجودی به‌روز شد.");
@@ -613,7 +630,49 @@
     update();
   }
 
+
+  function setupSellerFinance() {
+    const form = document.querySelector("#sellerTransactionForm");
+    const list = document.querySelector("#sellerTransactionsList");
+    const money = (value) => fmt.format(Number(value || 0));
+    async function refresh() {
+      if (!list) return;
+      try {
+        const data = await api("/api/seller/transactions");
+        document.querySelector("#sellerSalesTotal").textContent = money(data.summary.sales);
+        document.querySelector("#sellerExpensesTotal").textContent = money(data.summary.expenses);
+        document.querySelector("#sellerNetTotal").textContent = money(data.summary.net);
+        list.innerHTML = data.items.length ? data.items.map((item) =>
+          '<article class="seller-transaction-row"><div><strong>' +
+          (item.kind === "sale" ? "فروش حضوری" : "هزینه فروشگاه") +
+          '</strong><small>' + escapeHTML(item.note || "بدون توضیح") + ' · ' +
+          escapeHTML(new Date(item.created_at).toLocaleDateString("fa-IR")) +
+          '</small></div><b class="' + (item.kind === "sale" ? "is-sale" : "is-expense") + '">' +
+          (item.kind === "sale" ? "+" : "−") + money(item.amount) + ' تومان</b></article>'
+        ).join("") : '<p class="muted-copy">هنوز تراکنشی ثبت نکرده‌ای. اولین فروش یا هزینه را از فرم بالا ثبت کن.</p>';
+      } catch (_) {
+        list.textContent = "دریافت گردش مالی ممکن نشد؛ اتصال را بررسی و صفحه را تازه‌سازی کن.";
+      }
+    }
+    form?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = form.querySelector('button[type="submit"]');
+      const amount = Number(form.amount.value);
+      if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000000000) { notify("مبلغ باید عددی معتبر و بیشتر از صفر باشد."); return; }
+      button.disabled = true;
+      try {
+        await api("/api/seller/transactions", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({kind:form.kind.value,amount,note:form.note.value.trim()}) });
+        form.amount.value = ""; form.note.value = "";
+        notify("ثبت مالی با موفقیت انجام شد.");
+        await refresh();
+      } catch (error) { notify(error.message || "ثبت انجام نشد."); }
+      finally { button.disabled = false; }
+    });
+    refresh();
+  }
+
   Promise.resolve(initSeller()).finally(setupLivePreview);
+  setupSellerFinance();
   setupStoreLocationCapture();
   setupProductImagePreview();
 })();

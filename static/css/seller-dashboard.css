@@ -949,3 +949,34 @@
   }
   .seller-dialog-footer .button { min-height: 52px; }
 }
+
+/* Simple business center: inventory + cashbook */
+.seller-business-panel { margin:1.1rem 0; scroll-margin-top:1rem; }
+.seller-business-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.7rem; margin:1rem 0; }
+.seller-business-stats article { display:flex; flex-direction:column; gap:.3rem; padding:1rem; border:1px solid var(--color-line-soft,#E2E8F0); border-radius:14px; background:var(--color-surface,#fff); min-width:0; }
+.seller-business-stats small,.seller-business-stats span { color:var(--color-muted,#64748B); font-size:.78rem; }
+.seller-business-stats strong { font-size:clamp(1.05rem,3vw,1.45rem); overflow-wrap:anywhere; }
+.seller-transaction-form { display:grid; grid-template-columns:1fr 1fr 1.5fr auto; align-items:end; gap:.7rem; padding:1rem; border-radius:16px; background:var(--color-surface-soft,#F8FAFC); }
+.seller-transaction-form label { display:grid; gap:.35rem; font-size:.82rem; font-weight:700; min-width:0; }
+.seller-transaction-form input,.seller-transaction-form select { min-width:0; width:100%; min-height:46px; border:1px solid var(--color-line,#CBD5E1); border-radius:10px; padding:.65rem; background:var(--color-surface,#fff); color:var(--color-ink,#0F172A); }
+.seller-transaction-form button { min-height:46px; white-space:nowrap; }
+.seller-transactions-list { display:grid; gap:.5rem; margin-top:.8rem; }
+.seller-transaction-row { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.8rem .95rem; border:1px solid var(--color-line-soft,#E2E8F0); border-radius:12px; }
+.seller-transaction-row div { display:grid; gap:.25rem; min-width:0; }
+.seller-transaction-row small { color:var(--color-muted,#64748B); overflow-wrap:anywhere; }
+.seller-transaction-row b { white-space:nowrap; font-size:.88rem; }
+.seller-transaction-row .is-sale { color:#0F766E; }
+.seller-transaction-row .is-expense { color:#B45309; }
+.seller-price-inline input[data-listing-stock] { width:6.5rem; }
+@media(max-width:760px) {
+ .seller-business-stats { gap:.45rem; }
+ .seller-business-stats article { padding:.75rem .65rem; }
+ .seller-business-stats small { font-size:.7rem; line-height:1.6; }
+ .seller-transaction-form { grid-template-columns:1fr 1fr; }
+ .seller-transaction-form label:nth-child(3),.seller-transaction-form button { grid-column:1/-1; }
+ .seller-transaction-form button { width:100%; min-height:50px; }
+}
+@media(max-width:420px) {
+ .seller-business-stats strong { font-size:1rem; }
+ .seller-transaction-row { align-items:flex-start; flex-direction:column; gap:.35rem; }
+}
