@@ -451,6 +451,10 @@ def apply_listing_tag():
         listing = db.execute("SELECT id, store_id FROM listings WHERE id=? AND owner_id=?", (listing_id, user["id"])).fetchone()
         if not listing or not listing["store_id"]:
             return jsonify({"error": "listing_forbidden", "message": "فقط کالای متعلق به فروشگاه خودتان را می‌توانید برچسب بزنید."}), 403
+        db.execute(
+            "UPDATE listing_tags SET status='expired' WHERE listing_id=? AND status='active' AND ends_at<=?",
+            (listing_id, starts),
+        )
         active = db.execute(
             "SELECT id FROM listing_tags WHERE listing_id=? AND status='active' AND ends_at>? LIMIT 1",
             (listing_id, starts),
@@ -468,11 +472,15 @@ def apply_listing_tag():
         consumed = db.execute("UPDATE tag_credit_lots SET quantity_remaining=quantity_remaining-1 WHERE id=? AND quantity_remaining>0", (lot["id"],))
         if consumed.rowcount != 1:
             return jsonify({"error": "insufficient_tag_credit", "message": "اعتبار برچسب در دسترس نیست؛ دوباره تلاش کنید."}), 409
-        db.execute(
+        inserted = db.execute(
             """INSERT INTO listing_tags (listing_id,user_id,tag_type,starts_at,ends_at,status,order_id)
-               VALUES (?,?,?,?,?,'active',?)""",
+               VALUES (?,?,?,?,?,'active',?)
+               ON CONFLICT(listing_id) WHERE status='active' DO NOTHING RETURNING id""",
             (listing_id, user["id"], package_id, starts, ends, lot["source_order_id"]),
-        )
+        ).fetchone()
+        if not inserted:
+            db.execute("UPDATE tag_credit_lots SET quantity_remaining=quantity_remaining+1 WHERE id=?", (lot["id"],))
+            return jsonify({"error": "tag_already_active", "message": "این کالا هم‌زمان برچسب دیگری دریافت کرده است."}), 409
         db.execute(
             """INSERT INTO tag_credit_ledger (user_id,store_id,package_id,delta,reason,listing_id,order_id)
                VALUES (?,?,?,?,?,?,?)""",
