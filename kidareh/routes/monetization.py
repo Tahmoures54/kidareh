@@ -20,6 +20,7 @@ PACKAGES = [
     {"id": "market_story_7d", "name": "استوری بازار", "price": 89000, "days": 7, "icon": "📣", "tag": "۷ روزه", "description": "معرفی فروشگاه در جایگاه استوری بازار شهر.", "features": ["جایگاه معرفی محلی", "مدت ۷ روز"]},
     {"id": "homepage_banner_7d", "name": "بنر فروشگاه", "price": 99000, "days": 7, "icon": "🖼️", "tag": "تبلیغ محلی", "description": "درخواست حضور فروشگاه در جایگاه بنر شهر؛ با برچسب تبلیغ.", "features": ["جایگاه بنر تبلیغاتی", "مدت ۷ روز"]},
     {"id": "visibility_bundle_7d", "name": "بسته دیده‌شدن", "price": 149000, "days": 7, "icon": "🌟", "tag": "بسته ترکیبی", "description": "ترکیبی از اولویت جست‌وجو و جایگاه‌های معرفی محلی.", "features": ["اولویت نمایش کالاها", "استوری و بنر محلی", "مدت ۷ روز"]},
+    {"id": "store_banner_24h", "name": "کارت بنر ۲۴ ساعته", "price": 19000, "days": 1, "icon": "🖼️", "tag": "جایگاه محدود", "description": "معرفی فروشگاه در بنر چرخشی کی‌داره؛ حداکثر ۱۰ کارت فعال.", "features": ["نمایش در بنر بالای فهرست فروشگاه‌ها", "اعتبار ۲۴ ساعت پس از پرداخت موفق", "نمایش با برچسب تبلیغ"]},
     {"id": "blue_tick_30d", "name": "تیک آبی فروشگاه", "price": 79000, "days": 30, "icon": "☑️", "tag": "اعتماد بیشتر", "description": "نشان زمان‌دار فروشگاه. این نشان به‌تنهایی به معنی ضمانت کی‌داره نیست.", "features": ["نمایش نشان کنار نام فروشگاه", "مدت ۳۰ روز"]},
 ]
 
@@ -29,6 +30,39 @@ TAG_PACKAGES = [
     {"id": "listing_tag_discount", "name": "تگ تخفیف‌دار", "price": 15000, "days": 7, "icon": "％", "tag": "اقتصادی", "label": "تخفیف‌دار", "description": "به خریدار نشان دهید برای این کالا تخفیف در نظر گرفته‌اید.", "features": ["نمایش تگ روی همان کالا", "اعتبار ۷ روزه", "حذف خودکار پس از پایان اعتبار"]},
 ]
 TAG_LABELS = {p["id"]: p["label"] for p in TAG_PACKAGES}
+BANNER_PACKAGE_ID = "store_banner_24h"
+BANNER_SLOT_LIMIT = 10
+BANNER_RESERVATION_HOURS = 2
+BANNER_CAMPAIGNS = {
+    "always_on": "بنر عمومی کی‌داره",
+    "spring": "جشنواره بهاره",
+    "autumn": "جشنواره پاییزه",
+    "winter": "جشنواره زمستانه",
+    "black_friday": "بلک فرایدی",
+    "festival": "جشنواره ویژه",
+}
+
+
+def _reserve_banner_slot(db, order_id: int, now: str) -> int | None:
+    """Atomically reserve one of the ten banner positions before checkout."""
+    expires = (datetime.fromisoformat(now) + timedelta(hours=BANNER_RESERVATION_HOURS)).isoformat()
+    for slot_no in range(1, BANNER_SLOT_LIMIT + 1):
+        result = db.execute(
+            """UPDATE monetization_banner_slots
+               SET order_id=?, expires_at=?
+               WHERE slot_no=? AND (expires_at='' OR expires_at<=?)""",
+            (order_id, expires, slot_no, now),
+        )
+        if result.rowcount == 1:
+            return slot_no
+    return None
+
+
+def _release_banner_slot(db, order_id: int, now: str) -> None:
+    db.execute(
+        "UPDATE monetization_banner_slots SET order_id=NULL, expires_at='' WHERE order_id=? AND expires_at>?",
+        (order_id, now),
+    )
 
 def ensure_tables():
     with get_connection() as db:
@@ -41,6 +75,10 @@ def ensure_tables():
         order_columns = db.column_names("monetization_orders")
         if "listing_id" not in order_columns:
             db.execute("ALTER TABLE monetization_orders ADD COLUMN listing_id INTEGER")
+        if "campaign_key" not in order_columns:
+            db.execute("ALTER TABLE monetization_orders ADD COLUMN campaign_key TEXT NOT NULL DEFAULT ''")
+        if "banner_slot_no" not in order_columns:
+            db.execute("ALTER TABLE monetization_orders ADD COLUMN banner_slot_no INTEGER")
         db.execute("""CREATE TABLE IF NOT EXISTS listing_tags (
             id INTEGER PRIMARY KEY AUTOINCREMENT, listing_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
             tag_type TEXT NOT NULL, starts_at TEXT NOT NULL, ends_at TEXT NOT NULL,
@@ -53,6 +91,18 @@ def ensure_tables():
             id INTEGER PRIMARY KEY AUTOINCREMENT, store_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
             package_id TEXT NOT NULL, starts_at TEXT NOT NULL, ends_at TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+        promotion_columns = db.column_names("store_promotions")
+        if "campaign_key" not in promotion_columns:
+            db.execute("ALTER TABLE store_promotions ADD COLUMN campaign_key TEXT NOT NULL DEFAULT ''")
+        if "banner_slot_no" not in promotion_columns:
+            db.execute("ALTER TABLE store_promotions ADD COLUMN banner_slot_no INTEGER")
+        db.execute("""CREATE TABLE IF NOT EXISTS monetization_banner_slots (
+            slot_no INTEGER PRIMARY KEY, order_id INTEGER, expires_at TEXT NOT NULL DEFAULT '')""")
+        for slot_no in range(1, BANNER_SLOT_LIMIT + 1):
+            db.execute(
+                "INSERT INTO monetization_banner_slots (slot_no, order_id, expires_at) VALUES (?, NULL, '') ON CONFLICT(slot_no) DO NOTHING",
+                (slot_no,),
+            )
         columns = db.column_names("stores")
         if "badge_until" not in columns:
             db.execute("ALTER TABLE stores ADD COLUMN badge_until TEXT NOT NULL DEFAULT ''")
@@ -100,7 +150,20 @@ def zibal_request(url: str, payload: dict) -> dict:
 # marketplace page shares one renderer (see kidareh/routes/pages.py).
 @bp.get("/api/monetization/packages")
 def packages():
-    return jsonify({"items": PACKAGES + TAG_PACKAGES, "tag_items": TAG_PACKAGES, "currency": "تومان", "payment_enabled": bool(zibal_merchant())})
+    now = datetime.now(timezone.utc).isoformat()
+    with get_connection() as db:
+        occupied = db.execute(
+            "SELECT COUNT(*) AS count FROM monetization_banner_slots WHERE expires_at>?",
+            (now,),
+        ).fetchone()["count"]
+    return jsonify({
+        "items": PACKAGES + TAG_PACKAGES,
+        "tag_items": TAG_PACKAGES,
+        "banner_campaigns": BANNER_CAMPAIGNS,
+        "banner_capacity": {"limit": BANNER_SLOT_LIMIT, "occupied": occupied, "available": max(0, BANNER_SLOT_LIMIT - occupied)},
+        "currency": "تومان",
+        "payment_enabled": bool(zibal_merchant()),
+    })
 
 @bp.get("/api/my/listings")
 def my_listings_for_tags():
@@ -146,6 +209,12 @@ def create_order():
         return jsonify({"error": "payment_unavailable", "message": "درگاه زیبال پیکربندی نشده است."}), 503
     listing_id = payload.get("listing_id")
     is_listing_tag = package["id"] in TAG_LABELS
+    campaign_key = str(payload.get("campaign_key") or "").strip()
+    if package["id"] == BANNER_PACKAGE_ID:
+        if campaign_key not in BANNER_CAMPAIGNS:
+            return jsonify({"error": "invalid_campaign", "message": "جشنواره انتخاب‌شده معتبر نیست."}), 400
+    else:
+        campaign_key = ""
     with get_connection() as db:
         store = db.execute("SELECT id FROM stores WHERE owner_id=?", (user["id"],)).fetchone()
         if not store:
@@ -165,10 +234,21 @@ def create_order():
             listing_id = None
             store_id = store["id"]
         cursor = db.execute(
-            "INSERT INTO monetization_orders (user_id, store_id, package_id, listing_id, amount_toman, status) VALUES (?, ?, ?, ?, ?, 'pending') RETURNING id",
-            (user["id"], store_id, package["id"], listing_id, package["price"]),
+            """INSERT INTO monetization_orders
+               (user_id, store_id, package_id, listing_id, amount_toman, status, campaign_key)
+               VALUES (?, ?, ?, ?, ?, 'pending', ?) RETURNING id""",
+            (user["id"], store_id, package["id"], listing_id, package["price"], campaign_key),
         )
         order_id = cursor.fetchone()["id"]
+        if package["id"] == BANNER_PACKAGE_ID:
+            slot_no = _reserve_banner_slot(db, order_id, datetime.now(timezone.utc).isoformat())
+            if slot_no is None:
+                db.execute("UPDATE monetization_orders SET status='capacity_full' WHERE id=?", (order_id,))
+                return jsonify({
+                    "error": "banner_capacity_full",
+                    "message": "ظرفیت ۱۰ بنر کی‌داره تکمیل است. پس از آزادشدن جایگاه دوباره تلاش کنید.",
+                }), 409
+            db.execute("UPDATE monetization_orders SET banner_slot_no=? WHERE id=?", (slot_no, order_id))
     callback_url = url_for("monetization.payment_callback", order_id=order_id, _external=True)
     try:
         result = zibal_request(ZIBAL_REQUEST_URL, {
@@ -191,6 +271,7 @@ def create_order():
     except RuntimeError as exc:
         with get_connection() as db:
             db.execute("UPDATE monetization_orders SET status='failed' WHERE id=? AND status='pending'", (order_id,))
+            _release_banner_slot(db, order_id, datetime.now(timezone.utc).isoformat())
         # The merchant is configured (the pre-check above passed), so the failure
         # is in the gateway call itself, not in the configuration. Returning
         # "payment_unavailable" here would be misleading: monitoring and users
@@ -206,6 +287,11 @@ def payment_callback():
     success = request.args.get("success")
     status = request.args.get("status")
     if success == "0" or status == "3":
+        if order_id:
+            now_cancelled = datetime.now(timezone.utc).isoformat()
+            with get_connection() as db:
+                db.execute("UPDATE monetization_orders SET status='cancelled' WHERE id=? AND status='pending'", (order_id,))
+                _release_banner_slot(db, order_id, now_cancelled)
         return redirect(url_for("pages.monetization_page", payment="cancelled"))
     if not order_id or not track_id or not track_id.isdigit():
         return redirect(url_for("pages.monetization_page", payment="unverified"))
@@ -249,7 +335,27 @@ def payment_callback():
         )
         if updated.rowcount != 1:
             return redirect(url_for("pages.monetization_page", payment="unverified"))
-        if package["id"] in TAG_LABELS:
+        if package["id"] == BANNER_PACKAGE_ID:
+            slot_no = order["banner_slot_no"]
+            slot = db.execute(
+                "SELECT slot_no FROM monetization_banner_slots WHERE slot_no=? AND order_id=? AND expires_at>?",
+                (slot_no, order_id, starts),
+            ).fetchone() if slot_no else None
+            if not slot:
+                db.execute("UPDATE monetization_orders SET status='paid_unfulfilled' WHERE id=?", (order_id,))
+                current_app.logger.error("Paid banner order %s lost its reserved slot; manual refund required", order_id)
+                return redirect(url_for("pages.monetization_page", payment="unfulfilled"))
+            db.execute(
+                "UPDATE monetization_banner_slots SET expires_at=? WHERE slot_no=? AND order_id=?",
+                (ends, slot_no, order_id),
+            )
+            db.execute(
+                """INSERT INTO store_promotions
+                   (store_id,user_id,package_id,starts_at,ends_at,status,campaign_key,banner_slot_no)
+                   VALUES (?,?,?,?,?,'active',?,?)""",
+                (order["store_id"], order["user_id"], package["id"], starts, ends, order["campaign_key"], slot_no),
+            )
+        elif package["id"] in TAG_LABELS:
             if not order["listing_id"]:
                 db.execute("UPDATE monetization_orders SET status='failed' WHERE id=?", (order_id,))
                 return redirect(url_for("pages.monetization_page", payment="unverified"))
@@ -260,8 +366,10 @@ def payment_callback():
             )
         else:
             db.execute(
-                "INSERT INTO store_promotions (store_id,user_id,package_id,starts_at,ends_at,status) VALUES (?,?,?,?,?,'active')",
-                (order["store_id"], order["user_id"], package["id"], starts, ends),
+                """INSERT INTO store_promotions
+                   (store_id,user_id,package_id,starts_at,ends_at,status,campaign_key)
+                   VALUES (?,?,?,?,?,'active',?)""",
+                (order["store_id"], order["user_id"], package["id"], starts, ends, order["campaign_key"]),
             )
         if package["id"] == "blue_tick_30d":
             db.execute("UPDATE stores SET badge_until=? WHERE id=?", (ends, order["store_id"]))
@@ -290,14 +398,18 @@ def sponsored_stores():
     now = datetime.now(timezone.utc).isoformat()
     promo_ids = ("market_story_1d", "market_story_7d", "homepage_banner_7d", "visibility_bundle_7d")
     placeholders = ",".join("?" for _ in promo_ids)
-    sql = f"""SELECT s.id, s.name, s.city, s.description, p.package_id, p.ends_at
-              FROM store_promotions p JOIN stores s ON s.id=p.store_id
-              WHERE p.status='active' AND p.ends_at>? AND p.package_id IN ({placeholders})"""
-    args = [now, *promo_ids]
+    sql = """SELECT s.id, s.name, s.city, s.description, p.package_id, p.ends_at,
+                    p.campaign_key, p.banner_slot_no,
+                    (SELECT l.image_path FROM listings l
+                     WHERE l.store_id=s.id AND l.image_path IS NOT NULL AND l.image_path<>''
+                     ORDER BY l.id DESC LIMIT 1) AS image_path
+             FROM store_promotions p JOIN stores s ON s.id=p.store_id
+             WHERE p.status='active' AND p.ends_at>? AND p.package_id=?"""
+    args = [now, BANNER_PACKAGE_ID]
     if city:
         sql += " AND s.city=?"
         args.append(city)
-    sql += " ORDER BY p.created_at DESC LIMIT 12"
+    sql += " ORDER BY p.banner_slot_no ASC, p.created_at DESC LIMIT 10"
     with get_connection() as db:
         rows = db.execute(sql, args).fetchall()
     labels = {
