@@ -193,7 +193,7 @@ def test_unknown_package_is_rejected(client, seller):
     assert response.get_json()["error"] == "invalid_package"
 
 
-def test_listing_tag_order_requires_an_owned_listing(client, seller, monkeypatch):
+def test_tag_credit_order_accepts_quantity_and_rejects_invalid_quantity(client, seller, monkeypatch):
     import kidareh.routes.monetization as monetization
 
     monkeypatch.setenv("ZIBAL_MERCHANT", "test-merchant")
@@ -203,13 +203,18 @@ def test_listing_tag_order_requires_an_owned_listing(client, seller, monkeypatch
         lambda _url, _payload: {"result": 100, "trackId": "4242"},
     )
 
-    missing = _order(client, package_id="listing_tag_sale")
-    assert missing.status_code == 400
-    assert missing.get_json()["error"] == "listing_required"
+    invalid = _order(client, package_id="listing_tag_sale", quantity=0)
+    assert invalid.status_code == 400
+    assert invalid.get_json()["error"] == "invalid_quantity"
 
-    foreign = _order(client, package_id="listing_tag_sale", listing_id=999)
-    assert foreign.status_code == 403
-    assert foreign.get_json()["error"] == "listing_forbidden"
+    response = _order(client, package_id="listing_tag_sale", quantity=4)
+    assert response.status_code == 200
+    with client.application.app_context():
+        with get_connection() as db:
+            order = db.execute("SELECT * FROM monetization_orders WHERE id=?", (response.get_json()["order_id"],)).fetchone()
+    assert order["listing_id"] is None
+    assert order["quantity"] == 4
+    assert order["amount_toman"] == 76000
 
 
 # ---------------------------------------------------------------------------
@@ -227,9 +232,7 @@ def test_successful_order_stores_track_id_and_returns_gateway_url(
         lambda _url, _payload: {"result": 100, "trackId": "4242"},
     )
 
-    response = _order(
-        client, package_id="listing_tag_sale", listing_id=seller["listing_id"]
-    )
+    response = _order(client, package_id="listing_tag_sale", quantity=3)
     assert response.status_code == 200
     payload = response.get_json()
     assert payload["redirect_url"].endswith("/4242")
@@ -243,8 +246,9 @@ def test_successful_order_stores_track_id_and_returns_gateway_url(
 
     assert order["status"] == "pending"
     assert order["gateway_code"] == "4242"
-    assert order["listing_id"] == seller["listing_id"]
-    assert order["amount_toman"] == 19000
+    assert order["listing_id"] is None
+    assert order["quantity"] == 3
+    assert order["amount_toman"] == 57000
 
 
 def test_failed_gateway_request_marks_the_order_failed(client, seller, monkeypatch):
@@ -381,8 +385,8 @@ def test_banner_order_reserves_a_slot_and_activates_after_verified_payment(
                 (dt.datetime.now(dt.timezone.utc).isoformat(),),
             ).fetchone()[0]
     assert order["campaign_key"] == "spring"
-    assert order["banner_slot_no"] in range(1, 11)
-    assert occupied == 1
+    assert order["banner_slot_no"] is None
+    assert occupied == 0
 
     callback = client.get(
         f"/monetization/callback?order_id={order_id}&trackId=8181&success=1"
@@ -403,24 +407,31 @@ def test_banner_order_reserves_a_slot_and_activates_after_verified_payment(
                 "SELECT * FROM monetization_banner_slots WHERE order_id=?",
                 (order_id,),
             ).fetchone()
-    assert paid["status"] == "paid"
+    assert paid["status"] == "active"
     assert promotion["campaign_key"] == "spring"
     assert promotion["banner_slot_no"] == order["banner_slot_no"]
     assert slot["expires_at"] > dt.datetime.now(dt.timezone.utc).isoformat()
     assert len(gateway_calls) == 2
 
 
-def test_banner_capacity_full_blocks_payment_before_gateway(
+def test_banner_capacity_full_still_accepts_payment_and_queues_order(
     client, seller, monkeypatch
 ):
     import kidareh.routes.monetization as monetization
 
     monkeypatch.setenv("ZIBAL_MERCHANT", "test-merchant")
     calls = []
-    monkeypatch.setattr(
-        monetization, "zibal_request",
-        lambda url, payload: calls.append((url, payload)) or {"result": 100, "trackId": "1"},
-    )
+
+    def gateway(url, payload):
+        calls.append((url, payload))
+        if url == monetization.ZIBAL_VERIFY_URL:
+            with client.application.app_context():
+                with get_connection() as db:
+                    order = db.execute("SELECT id FROM monetization_orders WHERE gateway_code='9090'").fetchone()
+            return {"result": 201, "amount": 190000, "orderId": f"kidareh-{order['id']}", "refNumber": "queued-ref"}
+        return {"result": 100, "trackId": "9090"}
+
+    monkeypatch.setattr(monetization, "zibal_request", gateway)
     future = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=3)).isoformat()
     with client.application.app_context():
         with get_connection() as db:
@@ -430,12 +441,17 @@ def test_banner_capacity_full_blocks_payment_before_gateway(
                     (1000 + slot_no, future, slot_no),
                 )
 
-    response = _order(
-        client, package_id="store_banner_24h", campaign_key="winter"
-    )
-    assert response.status_code == 409
-    assert response.get_json()["error"] == "banner_capacity_full"
-    assert calls == []
+    response = _order(client, package_id="store_banner_24h", campaign_key="winter")
+    assert response.status_code == 200
+    order_id = response.get_json()["order_id"]
+    callback = client.get(f"/monetization/callback?order_id={order_id}&trackId=9090&success=1")
+    assert callback.status_code == 302
+    assert "payment=queued" in callback.headers["Location"]
+    with client.application.app_context():
+        with get_connection() as db:
+            queued = db.execute("SELECT status FROM monetization_orders WHERE id=?", (order_id,)).fetchone()
+    assert queued["status"] == "queued"
+    assert len(calls) == 2
 
 
 def test_banner_purchase_requires_a_known_campaign(client, seller, monkeypatch):
