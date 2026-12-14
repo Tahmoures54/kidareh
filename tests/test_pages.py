@@ -448,3 +448,49 @@ def test_public_store_and_product_pages_expose_social_share_metadata_and_actions
     assert "navigator.share" in pages_script
     assert "navigator.clipboard.writeText(url)" in pages_script
     assert 'shareStore.dataset.shareTitle="ویترین "+s.name;' in pages_script
+
+
+def test_seller_business_center_records_inventory_and_cashbook(monkeypatch, tmp_path):
+    client = _setup(monkeypatch, tmp_path, "seller-business-center.sqlite3")
+    user_id = _sign_in_test_seller(client)
+    with app_module.get_connection() as connection:
+        store_id = connection.execute(
+            "INSERT INTO stores (owner_id, name, city) VALUES (?, ?, ?)",
+            (user_id, "فروشگاه حسابداری", "تهران"),
+        ).lastrowid
+        listing_id = connection.execute(
+            "INSERT INTO listings (title, category, city, price, owner_id, store_id) VALUES (?, ?, ?, ?, ?, ?)",
+            ("کالای موجودی", "home", "تهران", 10000, user_id, store_id),
+        ).lastrowid
+        connection.commit()
+
+    dashboard = client.get("/seller").get_data(as_text=True)
+    assert 'id="sellerInventoryPanel"' in dashboard
+    assert 'id="sellerFinancePanel"' in dashboard
+    assert 'id="sellerTransactionForm"' in dashboard
+
+    saved_stock = client.patch(
+        f"/api/listings/{listing_id}",
+        json={"stock_quantity": 4},
+        headers={"X-CSRF-Token": "test-token"},
+    )
+    assert saved_stock.status_code == 200
+    assert saved_stock.get_json()["item"]["stock_quantity"] == 4
+
+    sale = client.post(
+        "/api/seller/transactions",
+        json={"kind": "sale", "amount": 125000, "note": "فروش حضوری"},
+        headers={"X-CSRF-Token": "test-token"},
+    )
+    expense = client.post(
+        "/api/seller/transactions",
+        json={"kind": "expense", "amount": 25000, "note": "بسته‌بندی"},
+        headers={"X-CSRF-Token": "test-token"},
+    )
+    assert sale.status_code == 201
+    assert expense.status_code == 201
+    summary = client.get("/api/seller/transactions")
+    assert summary.status_code == 200
+    assert summary.get_json()["summary"]["sales"] == 125000
+    assert summary.get_json()["summary"]["expenses"] == 25000
+    assert summary.get_json()["summary"]["net"] == 100000
