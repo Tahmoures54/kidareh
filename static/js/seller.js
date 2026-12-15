@@ -327,26 +327,39 @@
           : "محصولات و خدمات فروشگاهت را مدیریت کن.";
       }
 
-      // Populate the edit dialog form (hidden until user clicks "ویرایش")
+      // Store setup used to save a Persian category label; newer edits save
+      // stable category IDs. The API resolves both to this listing-safe default.
+      const productCategoryDefault = store.product_category_default || store.category || "";
+      const applyProductCategoryDefault = () => {
+        const categorySelect = productForm?.elements.category;
+        if (
+          categorySelect &&
+          productCategoryDefault &&
+          [...categorySelect.options].some((option) => option.value === productCategoryDefault)
+        ) {
+          categorySelect.value = productCategoryDefault;
+        }
+      };
+
+      // Populate the edit dialog form (hidden until user clicks "ویرایش").
+      // Use the canonical ID so legacy store labels remain editable as well.
       if (editForm && store) {
         ["name", "category", "city", "description", "address", "latitude", "longitude"].forEach(
           (key) => {
-            if (editForm.elements[key]) editForm.elements[key].value = store[key] ?? "";
+            if (editForm.elements[key]) {
+              editForm.elements[key].value = key === "category"
+                ? productCategoryDefault
+                : (store[key] ?? "");
+            }
           }
         );
       }
 
-      // Auto-prefill the add-product form from the store's city / category
+      // Preselect the store's category for the first product. Sellers can still
+      // change it for any individual listing.
       if (productForm && store) {
         if (productForm.elements.city) productForm.elements.city.value = store.city || "";
-        const categorySelect = productForm.elements.category;
-        if (
-          categorySelect &&
-          store.category &&
-          [...categorySelect.options].some((option) => option.value === store.category)
-        ) {
-          categorySelect.value = store.category;
-        }
+        applyProductCategoryDefault();
       }
 
       // Status panel
@@ -441,14 +454,7 @@
           productsAddedInSession += 1;
           productForm.reset();
           if (productForm.elements.city) productForm.elements.city.value = store?.city || "";
-          const categorySelect = productForm.elements.category;
-          if (
-            categorySelect &&
-            store?.category &&
-            [...categorySelect.options].some((option) => option.value === store.category)
-          ) {
-            categorySelect.value = store.category;
-          }
+          applyProductCategoryDefault();
           await loadSellerListings(storeId);
 
           const feedback = document.querySelector("#sellerProductFeedback");
