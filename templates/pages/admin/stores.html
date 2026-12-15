@@ -69,6 +69,7 @@
         let actions="";
         if(state==="active") actions+='<button type="button" data-action="suspend" data-id="'+s.id+'">تعلیق فروشگاه</button>';
         if(state==="suspended") actions+='<button type="button" data-action="restore" data-id="'+s.id+'">رفع تعلیق</button>';
+        if(state==="deleted" && data.platform_role==="owner") actions+='<button type="button" data-action="restore" data-id="'+s.id+'">بازیابی فروشگاه</button>';
         if(state!=="deleted" && data.platform_role==="owner") actions+='<button class="danger" type="button" data-action="delete" data-id="'+s.id+'">حذف نرم</button>';
         return '<article class="store-row"><header><strong>'+esc(s.name)+' · '+esc(s.city)+'</strong><span class="store-state '+esc(state)+'">'+label+'</span></header>'+
           '<div class="store-meta">صاحب فروشگاه: '+esc(s.owner_name||"نامشخص")+' · '+esc(s.owner_phone||"بدون شماره")+'<br>شناسه: '+s.id+
