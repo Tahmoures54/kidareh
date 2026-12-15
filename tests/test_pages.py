@@ -267,7 +267,7 @@ def test_homepage_city_privacy_and_compact_category_controls(monkeypatch, tmp_pa
     assert 'id="findMyLocationButton"' in html
     assert html.index('class="home-location-bar"') < html.index('class="home-intro"')
     assert "بازار شهر خودت را پیدا کن" in html
-    assert "مشتری‌های شهرت راحت‌تر پیدات می‌کنن." in html
+    assert "قبل از خرید اینترنتی، ببین کالای موردنظرت توی فروشگاه‌های شهر خودت پیدا می‌شه یا نه." in html
     assert 'href="/seller">فروشگاهم رو آنلاین می‌کنم' in html
     assert 'id="citySelect"' in html
     assert 'value="تهران"' in html
@@ -371,7 +371,7 @@ def test_homepage_uses_seller_focused_hero_and_image_promo_carousel(monkeypatch,
     assert "و شهر را رونق بده" in html
     assert "فروشگاهت رو آنلاین کن!" in html
     assert "در چند دقیقه ویترین آنلاین خودت را در کی‌داره بساز" in html
-    assert "مشتری‌های شهرت راحت‌تر پیدات می‌کنن." in html
+    assert "قبل از خرید اینترنتی، ببین کالای موردنظرت توی فروشگاه‌های شهر خودت پیدا می‌شه یا نه." in html
     assert 'href="/seller">فروشگاهم رو آنلاین می‌کنم' in html
     assert 'id="homeRotatingMessage"' not in html
     assert 'id="homeMessageAction"' not in html
