@@ -47,6 +47,7 @@
     <button class="button button-outline" id="storeRefresh" type="button">به‌روزرسانی</button>
   </div>
   <div id="storeAdminList" class="store-list" aria-live="polite" aria-busy="true"><div class="store-empty">در حال بارگذاری…</div></div>
+  <div id="storePagination" class="store-tools" aria-label="صفحه‌بندی فروشگاه‌ها"></div>
   <section class="audit-panel">
     <h2>سوابق اقدامات مدیریتی</h2>
     <p class="muted">آخرین اقدامات مالک و مدیران ارشد؛ این سوابق برای پیگیری و پاسخ‌گویی نگهداری می‌شوند.</p>
@@ -61,6 +62,7 @@
   const query=document.getElementById("storeQuery");
   const status=document.getElementById("storeStatus");
   const csrf=document.querySelector('meta[name="csrf-token"]')?.content||"";
+  let currentPage=1;
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   async function loadAudit(){
     const auditRoot=document.getElementById("storeAuditLog");
@@ -77,10 +79,14 @@
     root.setAttribute("aria-busy","true");
     root.innerHTML='<div class="store-empty">در حال دریافت فهرست فروشگاه‌ها…</div>';
     try{
-      const p=new URLSearchParams({q:query.value,status:status.value});
+      const p=new URLSearchParams({q:query.value,status:status.value,page:String(currentPage)});
       const res=await fetch("/api/admin/stores?"+p,{credentials:"same-origin",headers:{Accept:"application/json"}});
       const data=await res.json().catch(()=>({}));
       if(!res.ok){root.innerHTML='<div class="store-error">'+esc(data.message||"دسترسی یا دریافت اطلاعات ممکن نشد.")+'</div>';return;}
+      const totalPages=Math.max(1,Math.ceil((data.total||0)/(data.limit||25)));
+      document.getElementById("storePagination").innerHTML=totalPages>1?
+        '<button type="button" data-page="'+Math.max(1,currentPage-1)+'" '+(currentPage<=1?'disabled':'')+'>صفحه قبل</button><span class="store-meta">صفحه '+currentPage+' از '+totalPages+' · '+data.total+' فروشگاه</span><button type="button" data-page="'+Math.min(totalPages,currentPage+1)+'" '+(currentPage>=totalPages?'disabled':'')+'>صفحه بعد</button>':
+        '<span class="store-meta">'+(data.total||0)+' فروشگاه</span>';
       if(!data.items?.length){root.innerHTML='<div class="store-empty">فروشگاهی با این فیلتر پیدا نشد.</div>';return;}
       root.innerHTML=data.items.map(s=>{
         const state=s.moderation_status||"active";
@@ -97,6 +103,10 @@
     }catch{root.innerHTML='<div class="store-error">ارتباط با سرور برقرار نشد.</div>';}
     finally{root.setAttribute("aria-busy","false");}
   }
+  document.getElementById("storePagination").addEventListener("click",e=>{
+    const button=e.target.closest("[data-page]");if(!button||button.disabled)return;
+    currentPage=Number(button.dataset.page)||1;load();
+  });
   root.addEventListener("click",async e=>{
     const button=e.target.closest("[data-action]");if(!button)return;
     const action=button.dataset.action;
@@ -117,8 +127,8 @@
     finally{button.disabled=false;}
   });
   document.getElementById("storeRefresh").addEventListener("click",load);
-  status.addEventListener("change",load);
-  let debounce;query.addEventListener("input",()=>{clearTimeout(debounce);debounce=setTimeout(load,250);});
+  status.addEventListener("change",()=>{currentPage=1;load();});
+  let debounce;query.addEventListener("input",()=>{clearTimeout(debounce);debounce=setTimeout(()=>{currentPage=1;load();},250);});
   load();
 })();
 </script>
