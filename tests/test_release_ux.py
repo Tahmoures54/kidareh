@@ -190,7 +190,7 @@ def test_home_has_single_primary_cta_above_the_fold():
     hero = html[hero_start:hero_end]
     assert "از فروشگاه‌های شهرت خرید کن" in hero
     assert "فروشگاهت رو آنلاین کن!" in hero
-    assert "مشتری‌های شهرت راحت‌تر پیدات می‌کنن." in hero
+    assert "قبل از خرید اینترنتی، ببین کالای موردنظرت توی فروشگاه‌های شهر خودت پیدا می‌شه یا نه." in hero
     assert 'href="/seller">فروشگاهم رو آنلاین می‌کنم' in hero
     assert 'id="homeRotatingMessage"' not in hero
     assert 'id="homeMessageAction"' not in hero
