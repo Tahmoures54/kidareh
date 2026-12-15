@@ -5,7 +5,7 @@ from flask import Blueprint, jsonify, request
 from sqlalchemy.exc import IntegrityError
 from ..core import current_user, csrf_valid, get_connection, serialize_listing
 from ..services import rate_limits
-from ..data_catalog import is_city_name, normalize_location_name
+from ..data_catalog import CATEGORY_ALLOWED_IDS, CATEGORY_TREE, is_city_name, normalize_location_name
 
 bp = Blueprint("stores", __name__)
 
@@ -152,6 +152,19 @@ def list_stores():
         "next_before_id": next_before_id,
     })
 
+def _product_category_default(store_category):
+    """Resolve both legacy store labels and current category IDs to a valid listing category."""
+    if not isinstance(store_category, str) or not store_category.strip():
+        return ""
+    category = store_category.strip()
+    if category in CATEGORY_ALLOWED_IDS:
+        return category
+    for group in CATEGORY_TREE:
+        if category == group.get("group"):
+            return group.get("id", "")
+    return ""
+
+
 @bp.get("/api/my/store")
 def my_store():
     user = current_user()
@@ -159,7 +172,13 @@ def my_store():
         return jsonify({"error": "authentication_required"}), 401
     with get_connection() as connection:
         row = connection.execute("SELECT * FROM stores WHERE owner_id = ?", (user["id"],)).fetchone()
-    return jsonify({"item": _store_payload(row)})
+    item = _store_payload(row)
+    if item is not None:
+        # Store setup historically persisted the Persian group label, while the
+        # product form uses stable category IDs. Expose a safe canonical default
+        # without rewriting the store's saved category or changing public APIs.
+        item["product_category_default"] = _product_category_default(item.get("category"))
+    return jsonify({"item": item})
 
 @bp.post("/api/stores")
 def create_store():
