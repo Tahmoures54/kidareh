@@ -21,6 +21,9 @@
   .store-actions button{border:1px solid var(--color-line,#cbd5e1);border-radius:9px;padding:.55rem .85rem;background:transparent;color:inherit;font:inherit;cursor:pointer}
   .store-actions button.danger{background:#b91c1c;border-color:#b91c1c;color:white}
   .store-empty,.store-error{padding:1.5rem;text-align:center;border:1px dashed var(--color-line,#cbd5e1);border-radius:12px}
+  .audit-panel{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--color-line,#cbd5e1)}
+  .audit-row{padding:.75rem 0;border-bottom:1px solid var(--color-line,#cbd5e1);font-size:.84rem;line-height:1.8}
+  .audit-row strong{display:block}
   .store-error{color:#b91c1c}
 </style>
 {% endblock %}
@@ -44,6 +47,11 @@
     <button class="button button-outline" id="storeRefresh" type="button">به‌روزرسانی</button>
   </div>
   <div id="storeAdminList" class="store-list" aria-live="polite" aria-busy="true"><div class="store-empty">در حال بارگذاری…</div></div>
+  <section class="audit-panel">
+    <h2>سوابق اقدامات مدیریتی</h2>
+    <p class="muted">آخرین اقدامات مالک و مدیران ارشد؛ این سوابق برای پیگیری و پاسخ‌گویی نگهداری می‌شوند.</p>
+    <div id="storeAuditLog" class="store-list"><div class="store-empty">در حال دریافت سوابق…</div></div>
+  </section>
 </section>
 {% endblock %}
 {% block scripts %}
@@ -54,6 +62,16 @@
   const status=document.getElementById("storeStatus");
   const csrf=document.querySelector('meta[name="csrf-token"]')?.content||"";
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  async function loadAudit(){
+    const auditRoot=document.getElementById("storeAuditLog");
+    try{
+      const res=await fetch("/api/admin/audit-log?limit=30",{credentials:"same-origin",headers:{Accept:"application/json"}});
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok){auditRoot.innerHTML='<div class="store-error">دریافت سوابق ممکن نشد.</div>';return;}
+      const labels={suspend:"تعلیق فروشگاه",restore:"بازیابی یا رفع تعلیق",delete:"حذف نرم فروشگاه"};
+      auditRoot.innerHTML=data.items?.length?data.items.map(a=>'<article class="audit-row"><strong>'+esc(labels[a.action]||a.action)+' · '+esc(a.target_type)+' #'+a.target_id+'</strong><span class="store-meta">'+esc(a.actor_name||"مدیر")+' · '+esc(a.actor_phone||"")+' · '+esc(a.created_at)+'</span><div>'+esc(a.reason)+'</div></article>').join(""):'<div class="store-empty">هنوز اقدامی ثبت نشده است.</div>';
+    }catch{auditRoot.innerHTML='<div class="store-error">دریافت سوابق ممکن نشد.</div>';}
+  }
   async function load(){
     root.setAttribute("aria-busy","true");
     root.innerHTML='<div class="store-empty">در حال دریافت فهرست فروشگاه‌ها…</div>';
@@ -77,11 +95,12 @@
       }).join("");
     }catch{root.innerHTML='<div class="store-error">ارتباط با سرور برقرار نشد.</div>';}
     finally{root.setAttribute("aria-busy","false");}
+    await loadAudit();
   }
   root.addEventListener("click",async e=>{
     const button=e.target.closest("[data-action]");if(!button)return;
     const action=button.dataset.action;
-    const labels={suspend:"تعلیق فروشگاه",restore:"رفع تعلیق فروشگاه",delete:"حذف نرم فروشگاه"};
+    const labels={suspend:"تعلیق فروشگاه",restore:"بازیابی یا رفع تعلیق فروشگاه",delete:"حذف نرم فروشگاه"};
     const reason=prompt("دلیل "+labels[action]+" را وارد کنید (حداقل ۵ نویسه):");
     if(reason===null)return;
     if(reason.trim().length<5){alert("ثبت دلیل معتبر الزامی است.");return;}
