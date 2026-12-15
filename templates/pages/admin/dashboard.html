@@ -239,6 +239,11 @@
   <span class="section-kicker"><span aria-hidden="true">⚙</span> مرکز مدیریت</span>
   <h1>داشبورد مدیریت کی‌داره</h1>
   <p>نمای کلی کاربران، کالاها، درآمد ثبت‌شده در سامانه، فعالیت‌های اخیر و درخواست‌های پشتیبانی.</p>
+  {% if platform_role == "owner" %}
+  <p class="section-kicker" aria-label="سطح دسترسی">مالک اصلی کی‌داره · دسترسی کامل</p>
+  {% elif platform_role == "super_admin" %}
+  <p class="section-kicker" aria-label="سطح دسترسی">سوپر ادمین · مدیریت سامانه</p>
+  {% endif %}
 </section>
 
 <nav class="admin-subnav" aria-label="بخش‌های مدیریت">
