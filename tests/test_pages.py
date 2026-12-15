@@ -367,9 +367,10 @@ def test_homepage_uses_seller_focused_hero_and_image_promo_carousel(monkeypatch,
     html = response.get_data(as_text=True)
 
     assert response.status_code == 200
-    assert "اگر مغازه یا فروشگاه فیزیکی داری" in html
-    assert "در چند دقیقه فروشگاهت را در کی‌داره آنلاین کن" in html
-    assert "فروشگاه فیزیکی‌ات رو آنلاین کن!" in html
+    assert "از فروشگاه‌های شهرت خرید کن" in html
+    assert "و شهر را رونق بده" in html
+    assert "فروشگاهت رو آنلاین کن!" in html
+    assert "در چند دقیقه ویترین آنلاین خودت را در کی‌داره بساز" in html
     assert "مشتری‌های شهرت راحت‌تر پیدات می‌کنن." in html
     assert 'href="/seller">فروشگاهم رو آنلاین می‌کنم' in html
     assert 'id="homeRotatingMessage"' not in html

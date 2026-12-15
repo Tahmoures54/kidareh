@@ -630,7 +630,7 @@
   padding: clamp(1.45rem, 3.2vw, 2.35rem);
   border-color: rgba(255,255,255,.30);
   border-radius: 22px;
-  background: rgba(5, 23, 36, .58);
+  background: rgba(5, 23, 36, .34);
   box-shadow: 0 16px 48px rgba(0,0,0,.16);
   transform: translate(135%, -50%) scale(.96);
   transition: transform .72s cubic-bezier(.22,.75,.25,1), opacity .48s ease;
