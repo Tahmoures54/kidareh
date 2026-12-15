@@ -127,3 +127,30 @@ def moderate_store(store_id):
             VALUES(?,?,?,?,?,?)""", (actor["id"], action, "store", store_id, reason.strip(),
                                       json.dumps({"previous_status": store["moderation_status"]}, ensure_ascii=False)))
     return jsonify({"ok": True, "store_id": store_id, "status": "deleted" if action == "delete" else ("suspended" if action == "suspend" else "active")})
+
+
+@bp.get("/api/admin/audit-log")
+def list_admin_audit_log():
+    _, error = _admin_error()
+    if error:
+        return error
+    target_type = request.args.get("target_type", "").strip()
+    target_id = request.args.get("target_id", type=int)
+    page = max(1, request.args.get("page", 1, type=int) or 1)
+    limit = min(100, max(1, request.args.get("limit", 25, type=int) or 25))
+    where, params = ["1=1"], []
+    if target_type in {"store", "listing", "user"}:
+        where.append("a.target_type=?")
+        params.append(target_type)
+    if target_id and target_id > 0:
+        where.append("a.target_id=?")
+        params.append(target_id)
+    params.extend([limit, (page - 1) * limit])
+    with get_connection() as db:
+        rows = db.execute(f"""SELECT a.id,a.actor_id,a.action,a.target_type,a.target_id,
+            a.reason,a.created_at,u.name AS actor_name,u.phone AS actor_phone
+            FROM admin_audit_log a LEFT JOIN users u ON u.id=a.actor_id
+            WHERE {' AND '.join(where)} ORDER BY a.id DESC LIMIT ? OFFSET ?""", params).fetchall()
+        total = db.execute(f"""SELECT COUNT(*) FROM admin_audit_log a
+            WHERE {' AND '.join(where)}""", params[:-2]).fetchone()[0]
+    return jsonify({"items": [dict(row) for row in rows], "total": total, "page": page, "limit": limit})
