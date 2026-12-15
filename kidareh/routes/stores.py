@@ -71,7 +71,7 @@ def list_stores():
                (SELECT COUNT(*) FROM listings l WHERE l.store_id = s.id) AS product_count,
                (SELECT COUNT(*) FROM store_follows f WHERE f.store_id = s.id) AS follower_count
         FROM stores s
-        WHERE 1=1
+        WHERE s.moderation_status = 'active'
     """
     params: list[Any] = []
     if query:
@@ -300,7 +300,7 @@ def store_detail(store_id: int):
                    (SELECT COUNT(*) FROM listings l WHERE l.store_id = s.id) AS product_count,
                    (SELECT COUNT(*) FROM store_follows f WHERE f.store_id = s.id) AS follower_count
             FROM stores s
-            WHERE s.id = ?
+            WHERE s.id = ? AND s.moderation_status = 'active'
         """, (store_id,)).fetchone()
         if store is None:
             return jsonify({"error": "store_not_found"}), 404
@@ -341,7 +341,7 @@ def toggle_store_follow(store_id: int):
     if not csrf_valid():
         return jsonify({"error": "csrf_failed"}), 400
     with get_connection() as connection:
-        if connection.execute("SELECT 1 FROM stores WHERE id = ?", (store_id,)).fetchone() is None:
+        if connection.execute("SELECT 1 FROM stores WHERE id = ? AND moderation_status = 'active'", (store_id,)).fetchone() is None:
             return jsonify({"error": "store_not_found"}), 404
         existing = connection.execute(
             "SELECT 1 FROM store_follows WHERE user_id = ? AND store_id = ?", (user["id"], store_id)
@@ -367,7 +367,7 @@ def followed_stores():
                    (SELECT COUNT(*) FROM store_follows f2 WHERE f2.store_id = s.id) AS follower_count
             FROM store_follows f
             JOIN stores s ON s.id = f.store_id
-            WHERE f.user_id = ?
+            WHERE f.user_id = ? AND s.moderation_status = 'active'
             ORDER BY f.created_at DESC
             LIMIT 200
         """, (user["id"],)).fetchall()
