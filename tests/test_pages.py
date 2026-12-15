@@ -576,3 +576,18 @@ def test_seller_business_center_records_inventory_and_cashbook(monkeypatch, tmp_
     assert summary.get_json()["summary"]["sales"] == 125000
     assert summary.get_json()["summary"]["expenses"] == 25000
     assert summary.get_json()["summary"]["net"] == 100000
+
+
+def test_store_setup_uses_category_dropdown_from_catalog(monkeypatch, tmp_path):
+    client = _setup(monkeypatch, tmp_path, "store-category-dropdown.sqlite3")
+    _sign_in_test_seller(client)
+
+    response = client.get("/register/store")
+    html = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert '<select class="auth-input" id="storeCategory" name="category" required>' in html
+    assert 'دسته‌بندی فروشگاه را انتخاب کنید' in html
+    assert 'کالاهای روزمره و سوپرمارکت' in html
+    assert 'لوازم خانگی' in html
+    assert '<input class="auth-input" id="storeCategory"' not in html
