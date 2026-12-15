@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}راه‌اندازی فروشگاه | کی‌داره{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/auth-pages.css') }}?v=20261115-multipage-auth">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth-pages.css') }}?v=20261215-store-category-city-select">
 {% endblock %}
 {% block content %}
 <section class="auth-page" data-auth-page="create-store">
@@ -25,9 +25,20 @@
         <label class="auth-label" for="storeName">نام فروشگاه</label>
         <input class="auth-input" id="storeName" name="name" maxlength="80" required placeholder="مثلاً فروشگاه مرکزی">
         <label class="auth-label" for="storeCategory">دسته‌بندی</label>
-        <input class="auth-input" id="storeCategory" name="category" maxlength="80" required placeholder="مثلاً پوشاک، لوازم خانه، دیجیتال">
+        <select class="auth-input" id="storeCategory" name="category" required>
+          <option value="" selected disabled>دسته‌بندی فروشگاه را انتخاب کنید</option>
+          {% for category in category_tree %}
+          <option value="{{ category.group }}">{{ category.icon }} {{ category.group }}</option>
+          {% endfor %}
+        </select>
         <label class="auth-label" for="storeCity">شهر</label>
-        <input class="auth-input" id="storeCity" name="city" maxlength="60" list="iranCityOptions" data-iran-location autocomplete="off" required placeholder="نام شهر">
+        <div class="market-city-combobox" id="storeCityCombobox">
+          <div class="market-city-input-wrap">
+            <input class="auth-input" id="storeCity" name="city" maxlength="60" autocomplete="off" aria-autocomplete="list" aria-controls="storeCityOptions" aria-expanded="false" required placeholder="برای جست‌وجو نام شهر را بنویسید">
+            <button class="market-city-toggle" id="toggleStoreCityPicker" type="button" aria-label="نمایش فهرست شهرها" aria-controls="storeCityOptions">⌄</button>
+          </div>
+          <div class="market-city-options" id="storeCityOptions" role="listbox" aria-label="فهرست شهرهای ایران" hidden></div>
+        </div>
         <label class="auth-label" for="storeAddress">نشانی (اختیاری)</label>
         <input class="auth-input" id="storeAddress" name="address" maxlength="300" placeholder="خیابان، محله و پلاک">
         <label class="auth-label" for="storeDescription">توضیح کوتاه (اختیاری)</label>
@@ -42,5 +53,5 @@
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/auth/auth-common.js') }}?v=1" defer></script>
-<script src="{{ url_for('static', filename='js/auth/create-store.js') }}?v=1" defer></script>
+<script src="{{ url_for('static', filename='js/auth/create-store.js') }}?v=20261215-category-city-select" defer></script>
 {% endblock %}

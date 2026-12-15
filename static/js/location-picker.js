@@ -149,6 +149,7 @@
   function initAll(){
     init();
     initCityCombobox("searchCityCombobox","pageCity","searchCityOptions","toggleSearchCityPicker");
+    initCityCombobox("storeCityCombobox","storeCity","storeCityOptions","toggleStoreCityPicker");
     document.querySelectorAll("input[data-iran-location]").forEach(field=>{
       field.addEventListener("input",()=>suggestDatalist(field));
       field.setAttribute("autocomplete","off");

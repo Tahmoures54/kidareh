@@ -22,6 +22,12 @@
       description: document.querySelector("#storeDescription").value.trim(),
     };
     if (!payload.name || !payload.category || !payload.city) { Auth.feedback(feedback, "نام فروشگاه، دسته‌بندی و شهر را تکمیل کنید.", true); return; }
+    const cityField = document.querySelector("#storeCity");
+    if (cityField.dataset.selectedType !== "city") {
+      Auth.feedback(feedback, "شهر را از فهرست شهرهای پیشنهادی انتخاب کنید.", true);
+      cityField.focus();
+      return;
+    }
     busy = true; button.disabled = true; button.textContent = "در حال ساخت فروشگاه…";
     try {
       await Auth.api("/api/stores", payload);
