@@ -458,7 +458,7 @@ def test_sitemap_is_cached_then_refreshes(client, monkeypatch):
     # Explicitly invalidate the shared cache entry to simulate expiry. The
     # production cache may be Redis or local and intentionally has no module
     # global sitemap state.
-    cache.delete("sitemap:v1:http://localhost")
+    cache.delete("sitemap:v2:http://localhost")
     refreshed = client.get("/sitemap.xml").get_data()
     assert refreshed != first_body
     assert f"/store/{store_id}" in refreshed.decode("utf-8")
