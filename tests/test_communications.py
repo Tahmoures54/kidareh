@@ -363,3 +363,11 @@ def test_admin_phone_normalization_accepts_persian_digits(monkeypatch):
     assert normalize_admin_phone("۰۹۱۶۰۶۸۴۵۵۲") == "09160684552"
     assert normalize_admin_phone("+98 916 068 4552") == "09160684552"
     assert normalize_admin_phone("12345") == ""
+
+
+def test_configured_owner_phone_check_normalizes_and_requires_exact_identity(monkeypatch):
+    from kidareh.modules.admin.service import is_platform_owner_phone
+
+    monkeypatch.setenv("PLATFORM_OWNER_PHONE", "09160684552")
+    assert is_platform_owner_phone("۰۹۱۶۰۶۸۴۵۵۲") is True
+    assert is_platform_owner_phone("09160684553") is False
