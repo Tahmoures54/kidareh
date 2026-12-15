@@ -383,7 +383,8 @@ def toggle_saved_listing(listing_id: int):
     if not csrf_valid():
         return jsonify({"error": "csrf_failed"}), 400
     with get_connection() as connection:
-        if connection.execute("SELECT 1 FROM listings WHERE id = ?", (listing_id,)).fetchone() is None:
+        if connection.execute("""SELECT 1 FROM listings l WHERE l.id = ? AND (l.store_id IS NULL OR EXISTS (
+            SELECT 1 FROM stores s WHERE s.id=l.store_id AND s.moderation_status='active'))""", (listing_id,)).fetchone() is None:
             return jsonify({"error": "product_not_found"}), 404
         existing = connection.execute(
             "SELECT 1 FROM saved_products WHERE user_id = ? AND listing_id = ?", (user["id"], listing_id)
@@ -404,6 +405,8 @@ def saved_listings():
     with get_connection() as connection:
         rows = connection.execute("""
             SELECT l.* FROM saved_products s JOIN listings l ON l.id = s.listing_id
-            WHERE s.user_id = ? ORDER BY s.created_at DESC
+            WHERE s.user_id = ? AND (l.store_id IS NULL OR EXISTS (
+                SELECT 1 FROM stores active_store WHERE active_store.id=l.store_id AND active_store.moderation_status='active'))
+            ORDER BY s.created_at DESC
         """, (user["id"],)).fetchall()
     return jsonify({"items": [serialize_listing(row) for row in rows]})
