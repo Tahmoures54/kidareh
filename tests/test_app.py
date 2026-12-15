@@ -1438,3 +1438,21 @@ def test_changing_phone_cancels_previous_server_side_otp_flow(
     state = client.get("/api/auth/flow").get_json()
     assert state["state"] == "otp_pending"
     assert state["masked_phone"] == "09•••••8899"
+
+
+def test_phone_first_signup_requires_explicit_account_type(monkeypatch, tmp_path):
+    client = setup_test_database(monkeypatch, tmp_path)
+    code = _request_test_otp(client, "09127778899", monkeypatch)
+    verified = client.post(
+        "/api/auth/verify-otp",
+        headers={"X-CSRF-Token": CSRF_TOKEN},
+        json={"code": code},
+    )
+    assert verified.status_code == 200
+    rejected = client.post(
+        "/api/auth/complete-profile",
+        headers={"X-CSRF-Token": CSRF_TOKEN},
+        json={"name": "کاربر بدون نوع حساب"},
+    )
+    assert rejected.status_code == 400
+    assert rejected.get_json()["error"] == "invalid_role"
