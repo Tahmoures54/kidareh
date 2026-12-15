@@ -133,7 +133,9 @@ def start_conversation():
     if not isinstance(listing_id, int) or listing_id < 1:
         return jsonify({"error": "invalid_listing"}), 400
     with get_connection() as db:
-        listing = db.execute("SELECT id, title, owner_id, store_id FROM listings WHERE id=?", (listing_id,)).fetchone()
+        listing = db.execute("""SELECT l.id, l.title, l.owner_id, l.store_id FROM listings l
+            WHERE l.id=? AND (l.store_id IS NULL OR EXISTS (
+                SELECT 1 FROM stores s WHERE s.id=l.store_id AND s.moderation_status='active'))""", (listing_id,)).fetchone()
         if not listing:
             return jsonify({"error": "listing_not_found"}), 404
         seller_id = listing["owner_id"]

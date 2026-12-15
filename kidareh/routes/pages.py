@@ -64,7 +64,7 @@ def stores_page():
 def store_page(store_id: int):
     with get_connection() as connection:
         store = connection.execute(
-            "SELECT name, city, description, address, (SELECT image_path FROM listings WHERE store_id = stores.id AND image_path IS NOT NULL AND image_path <> '' ORDER BY id DESC LIMIT 1) AS share_image FROM stores WHERE id = ?", (store_id,)
+            "SELECT name, city, description, address, (SELECT image_path FROM listings WHERE store_id = stores.id AND image_path IS NOT NULL AND image_path <> '' ORDER BY id DESC LIMIT 1) AS share_image FROM stores WHERE id = ? AND moderation_status = 'active'", (store_id,)
         ).fetchone()
     meta_title = f"{store['name']} | فروشگاه کی‌داره" if store else "فروشگاه محلی | کی‌داره"
     meta_description = (
@@ -103,7 +103,7 @@ def store_page(store_id: int):
 def product_page(product_id: int):
     with get_connection() as connection:
         product = connection.execute(
-            "SELECT title, description, city, image_path, price FROM listings WHERE id = ?", (product_id,)
+            "SELECT title, description, city, image_path, price FROM listings WHERE id = ? AND (store_id IS NULL OR EXISTS (SELECT 1 FROM stores WHERE stores.id=listings.store_id AND stores.moderation_status='active'))", (product_id,)
         ).fetchone()
     meta_title = f"{product['title']} | کی‌داره" if product else "جزئیات کالا | کی‌داره"
     meta_description = (
@@ -174,15 +174,15 @@ SITEMAP_CACHE_SECONDS = 600
 def sitemap_xml():
     base = request.url_root.rstrip("/")
     cache = current_app.extensions.get("kidareh_cache")
-    cache_key = f"sitemap:v1:{base}"
+    cache_key = f"sitemap:v2:{base}"
     xml = cache.get(cache_key) if cache else None
     if xml is None:
         urls = [("/", None), ("/search", None), ("/stores", None), ("/help", None), ("/guide", None),
                 ("/safety", None), ("/terms", None), ("/privacy", None)]
         with get_connection() as connection:
-            for row in connection.execute("SELECT id, created_at FROM stores ORDER BY id DESC LIMIT 5000"):
+            for row in connection.execute("SELECT id, created_at FROM stores WHERE moderation_status='active' ORDER BY id DESC LIMIT 5000"):
                 urls.append((f"/store/{row['id']}", row["created_at"]))
-            for row in connection.execute("SELECT id, created_at FROM listings ORDER BY id DESC LIMIT 5000"):
+            for row in connection.execute("SELECT l.id, l.created_at FROM listings l WHERE l.store_id IS NULL OR EXISTS (SELECT 1 FROM stores s WHERE s.id=l.store_id AND s.moderation_status='active') ORDER BY l.id DESC LIMIT 5000"):
                 urls.append((f"/product/{row['id']}", row["created_at"]))
         entries = []
         for path, lastmod in urls:
@@ -285,6 +285,14 @@ def admin_dashboard_page():
         return required
     user = current_user()
     return render_marketplace_page("pages/admin/dashboard.html", platform_role=platform_role(user))
+
+
+@bp.get("/admin/stores")
+def admin_stores_page():
+    required = _admin_required()
+    if required:
+        return required
+    return render_marketplace_page("pages/admin/stores.html", platform_role=platform_role(current_user()))
 
 
 @bp.get("/admin/reports")

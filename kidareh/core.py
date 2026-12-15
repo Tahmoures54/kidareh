@@ -842,10 +842,19 @@ def current_user() -> dict[str, Any] | None:
                 "is_banned": row.is_banned,
                 "ban_reason": row.ban_reason,
             }
-    if user_data is None or user_data["is_banned"]:
+    if user_data is None:
         session.clear()
         g._kidareh_current_user = None
         return None
+    if user_data["is_banned"]:
+        # A stale legacy ban flag must never lock the configured platform owner
+        # out of recovery and moderation controls. Owner identity still requires
+        # a verified phone and the out-of-band PLATFORM_OWNER_PHONE setting.
+        from .modules.admin.service import is_platform_owner
+        if not is_platform_owner(user_data):
+            session.clear()
+            g._kidareh_current_user = None
+            return None
     g._kidareh_current_user = user_data
     return user_data
 
@@ -998,6 +1007,11 @@ def initialize_database() -> None:
 
             if _is_production_environment():
                 _remove_legacy_demo_data()
+            # PostgreSQL startup uses Alembic directly and returns before the
+            # SQLite feature-schema coordinator. Provision this feature-owned
+            # moderation schema here as well, before any public route reads it.
+            from .routes.admin_stores import ensure_tables as ensure_admin_store_moderation
+            ensure_admin_store_moderation()
             with get_connection() as connection:
                 _ensure_performance_indexes(connection)
                 _ensure_listings_fts(connection)
