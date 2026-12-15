@@ -598,7 +598,7 @@ def create_listing():
         )
         listing_id = cursor.fetchone()["id"]
         row = connection.execute(
-            "SELECT * FROM listings WHERE id = ? AND (store_id IS NULL OR NOT EXISTS (SELECT 1 FROM stores moderation_store WHERE moderation_store.id=listings.store_id AND moderation_store.moderation_status <> 'active'))", (listing_id,)
+            "SELECT * FROM listings WHERE id = ?", (listing_id,)
         ).fetchone()
 
     return jsonify({"item": _attach_active_tags([serialize_listing(row, include_contact=True)])[0]}), 201
@@ -713,7 +713,7 @@ def listing_detail(listing_id: int):
         )
     with get_connection() as connection:
         row = connection.execute(
-            "SELECT * FROM listings WHERE id = ?", (listing_id,)
+            "SELECT * FROM listings WHERE id = ? AND (store_id IS NULL OR NOT EXISTS (SELECT 1 FROM stores moderation_store WHERE moderation_store.id=listings.store_id AND moderation_store.moderation_status <> 'active'))", (listing_id,)
         ).fetchone()
     if row is None:
         return jsonify({"error": "listing_not_found"}), 404
