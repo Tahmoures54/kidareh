@@ -178,3 +178,15 @@ def test_verified_platform_owner_is_not_locked_out_by_stale_ban_flag(monkeypatch
     response = client.get("/api/admin/stores")
     assert response.status_code == 200
     assert response.get_json()["platform_role"] == "owner"
+
+
+def test_auth_me_exposes_server_verified_platform_role(monkeypatch, tmp_path):
+    client, owner_id, seller_id, _, _ = _setup(monkeypatch, tmp_path)
+
+    _login(client, owner_id)
+    owner_state = client.get("/api/auth/me").get_json()
+    assert owner_state["platform_role"] == "owner"
+
+    _login(client, seller_id)
+    seller_state = client.get("/api/auth/me").get_json()
+    assert seller_state["platform_role"] is None
