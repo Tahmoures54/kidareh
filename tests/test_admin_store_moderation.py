@@ -125,3 +125,44 @@ def test_moderation_rejects_missing_reason_and_non_admin(monkeypatch, tmp_path):
         json={"action": "suspend", "reason": "نه"},
     )
     assert invalid.status_code == 400
+
+
+def test_soft_deleted_store_can_only_be_recovered_by_platform_owner(monkeypatch, tmp_path):
+    client, owner_id, _, store_id, _ = _setup(monkeypatch, tmp_path)
+    deleted = client.patch(
+        f"/api/admin/stores/{store_id}",
+        json={"action": "delete", "reason": "حذف نرم برای تخلف تکراری"},
+    )
+    _login(client, owner_id)
+    assert deleted.status_code == 200
+    restored = client.patch(
+        f"/api/admin/stores/{store_id}",
+        json={"action": "restore", "reason": "اعتراض بررسی شد و تأیید شد"},
+    )
+    assert restored.status_code == 200
+    with app_module.get_connection() as db:
+        row = db.execute("SELECT moderation_status,deleted_at FROM stores WHERE id=?", (store_id,)).fetchone()
+    assert row["moderation_status"] == "active"
+    assert row["deleted_at"] == ""
+
+
+def test_delegated_super_admin_can_suspend_but_cannot_delete(monkeypatch, tmp_path):
+    client, _, _, store_id, _ = _setup(monkeypatch, tmp_path)
+    monkeypatch.setenv("SUPER_ADMIN_PHONES", "09123334455")
+    with app_module.get_connection() as db:
+        admin_id = db.execute(
+            "INSERT INTO users(name,phone,password_hash,role,phone_verified_at) VALUES(?,?,?,?,?)",
+            ("Delegated Admin", "09123334455", "test", "buyer", VERIFIED_AT),
+        ).lastrowid
+        db.commit()
+    _login(client, admin_id)
+    denied = client.patch(
+        f"/api/admin/stores/{store_id}",
+        json={"action": "delete", "reason": "حذف نرم توسط مدیر ارشد"},
+    )
+    assert denied.status_code == 403
+    suspended = client.patch(
+        f"/api/admin/stores/{store_id}",
+        json={"action": "suspend", "reason": "تعلیق توسط مدیر ارشد"},
+    )
+    assert suspended.status_code == 200
