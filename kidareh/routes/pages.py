@@ -174,7 +174,7 @@ SITEMAP_CACHE_SECONDS = 600
 def sitemap_xml():
     base = request.url_root.rstrip("/")
     cache = current_app.extensions.get("kidareh_cache")
-    cache_key = f"sitemap:v1:{base}"
+    cache_key = f"sitemap:v2:{base}"
     xml = cache.get(cache_key) if cache else None
     if xml is None:
         urls = [("/", None), ("/search", None), ("/stores", None), ("/help", None), ("/guide", None),
