@@ -228,7 +228,7 @@ def listings():
                 ), nearby_listing.id DESC
                 LIMIT ?
             ) candidates ON candidates.candidate_id = listings.id
-            WHERE 1=1
+            WHERE 1=1 AND (listings.store_id IS NULL OR NOT EXISTS (SELECT 1 FROM stores moderation_store WHERE moderation_store.id=listings.store_id AND moderation_store.moderation_status <> 'active'))
         """
         parameters.extend([
             query,
@@ -262,7 +262,7 @@ def listings():
                 ), nearby_listing.id DESC
                 LIMIT ?
             ) candidates ON candidates.candidate_id = listings.id
-            WHERE 1=1
+            WHERE 1=1 AND (listings.store_id IS NULL OR NOT EXISTS (SELECT 1 FROM stores moderation_store WHERE moderation_store.id=listings.store_id AND moderation_store.moderation_status <> 'active'))
         """
         parameters.extend([
             fts_match,
@@ -287,7 +287,7 @@ def listings():
                 ORDER BY listings.id DESC
                 LIMIT ?
             ) candidates ON candidates.candidate_id = listings.id
-            WHERE 1=1
+            WHERE 1=1 AND (listings.store_id IS NULL OR NOT EXISTS (SELECT 1 FROM stores moderation_store WHERE moderation_store.id=listings.store_id AND moderation_store.moderation_status <> 'active'))
         """
         parameters.extend([query, FTS_SEARCH_WINDOW])
     elif fts_match:
@@ -308,11 +308,11 @@ def listings():
                 ORDER BY rowid DESC
                 LIMIT ?
             ) candidates ON candidates.candidate_id = listings.id
-            WHERE 1=1
+            WHERE 1=1 AND (listings.store_id IS NULL OR NOT EXISTS (SELECT 1 FROM stores moderation_store WHERE moderation_store.id=listings.store_id AND moderation_store.moderation_status <> 'active'))
         """
         parameters.extend([fts_match, FTS_SEARCH_WINDOW])
     else:
-        sql = "SELECT listings.*, (SELECT stores.name FROM stores WHERE stores.id = listings.store_id) AS store_name FROM listings WHERE 1=1"
+        sql = "SELECT listings.*, (SELECT stores.name FROM stores WHERE stores.id = listings.store_id) AS store_name FROM listings WHERE 1=1 AND (listings.store_id IS NULL OR NOT EXISTS (SELECT 1 FROM stores moderation_store WHERE moderation_store.id=listings.store_id AND moderation_store.moderation_status <> 'active'))"
 
     if category and category != "all":
         category_ids = [category]
@@ -393,7 +393,7 @@ def listings():
             if not fts_match:
                 raise
             current_app.logger.warning("FTS search unavailable (%s); using LIKE fallback", error)
-            fallback_sql = "SELECT listings.*, (SELECT stores.name FROM stores WHERE stores.id = listings.store_id) AS store_name FROM listings WHERE 1=1"
+            fallback_sql = "SELECT listings.*, (SELECT stores.name FROM stores WHERE stores.id = listings.store_id) AS store_name FROM listings WHERE 1=1 AND (listings.store_id IS NULL OR NOT EXISTS (SELECT 1 FROM stores moderation_store WHERE moderation_store.id=listings.store_id AND moderation_store.moderation_status <> 'active'))"
             fallback_params: list[Any] = []
             term = f"%{query}%"
             fallback_sql += " AND (title LIKE ? OR description LIKE ? OR city LIKE ?)"
@@ -598,7 +598,7 @@ def create_listing():
         )
         listing_id = cursor.fetchone()["id"]
         row = connection.execute(
-            "SELECT * FROM listings WHERE id = ?", (listing_id,)
+            "SELECT * FROM listings WHERE id = ? AND (store_id IS NULL OR NOT EXISTS (SELECT 1 FROM stores moderation_store WHERE moderation_store.id=listings.store_id AND moderation_store.moderation_status <> 'active'))", (listing_id,)
         ).fetchone()
 
     return jsonify({"item": _attach_active_tags([serialize_listing(row, include_contact=True)])[0]}), 201
