@@ -721,6 +721,19 @@ def test_buyer_registration_defaults_to_buyer_but_seller_intent_is_preserved():
     assert 'localStorage.getItem("kidareh.marketCity")' in legacy_script
 
 
+def test_store_onboarding_city_is_a_required_searchable_catalog_selection():
+    template = read("templates/pages/auth/create_store.html")
+    picker = read("static/js/location-picker.js")
+    script = read("static/js/auth/create-store.js")
+    assert 'id="storeCityCombobox"' in template
+    assert 'id="storeCityOptions"' in template
+    assert 'aria-autocomplete="list"' in template
+    assert 'data-iran-location' not in template
+    assert 'initCityCombobox("storeCityCombobox","storeCity","storeCityOptions","toggleStoreCityPicker")' in picker
+    assert 'cityField.dataset.selectedType !== "city"' in script
+    assert "شهر را از فهرست شهرهای پیشنهادی انتخاب کنید." in script
+
+
 def test_registration_defers_store_details_to_seller_onboarding(client):
     phone = client.get("/register").get_data(as_text=True)
     assert 'id="registerPhone"' in phone
