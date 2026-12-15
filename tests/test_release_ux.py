@@ -653,7 +653,10 @@ def test_registration_form_uses_vertical_layout_and_mobile_sizing(client):
     assert 'id="registerPhoneForm"' in html
     assert 'id="registerPhone"' in html
     assert 'id="registerCaptchaQuestion"' in html
-    assert 'id="registerTerms"' in html
+    assert "با وارد کردن شماره تلفن و ادامه" in html
+    assert 'href="/terms"' in html
+    assert 'href="/privacy"' in html
+    assert 'id="registerTerms"' not in html
     assert "js/auth/auth-common.js" in html
     assert "js/auth/register-phone.js" in html
     assert "@media (max-width: 520px)" in css
