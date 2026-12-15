@@ -167,3 +167,14 @@ def test_delegated_super_admin_can_suspend_but_cannot_delete(monkeypatch, tmp_pa
         json={"action": "suspend", "reason": "تعلیق توسط مدیر ارشد"},
     )
     assert suspended.status_code == 200
+
+
+def test_verified_platform_owner_is_not_locked_out_by_stale_ban_flag(monkeypatch, tmp_path):
+    client, owner_id, _, _, _ = _setup(monkeypatch, tmp_path)
+    with app_module.get_connection() as db:
+        db.execute("UPDATE users SET is_banned=1 WHERE id=?", (owner_id,))
+        db.commit()
+    _login(client, owner_id)
+    response = client.get("/api/admin/stores")
+    assert response.status_code == 200
+    assert response.get_json()["platform_role"] == "owner"
