@@ -73,6 +73,7 @@
     }catch{auditRoot.innerHTML='<div class="store-error">دریافت سوابق ممکن نشد.</div>';}
   }
   async function load(){
+    loadAudit();
     root.setAttribute("aria-busy","true");
     root.innerHTML='<div class="store-empty">در حال دریافت فهرست فروشگاه‌ها…</div>';
     try{
@@ -95,7 +96,6 @@
       }).join("");
     }catch{root.innerHTML='<div class="store-error">ارتباط با سرور برقرار نشد.</div>';}
     finally{root.setAttribute("aria-busy","false");}
-    await loadAudit();
   }
   root.addEventListener("click",async e=>{
     const button=e.target.closest("[data-action]");if(!button)return;
