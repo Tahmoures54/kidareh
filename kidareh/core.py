@@ -842,10 +842,19 @@ def current_user() -> dict[str, Any] | None:
                 "is_banned": row.is_banned,
                 "ban_reason": row.ban_reason,
             }
-    if user_data is None or user_data["is_banned"]:
+    if user_data is None:
         session.clear()
         g._kidareh_current_user = None
         return None
+    if user_data["is_banned"]:
+        # A stale legacy ban flag must never lock the configured platform owner
+        # out of recovery and moderation controls. Owner identity still requires
+        # a verified phone and the out-of-band PLATFORM_OWNER_PHONE setting.
+        from .modules.admin.service import is_platform_owner
+        if not is_platform_owner(user_data):
+            session.clear()
+            g._kidareh_current_user = None
+            return None
     g._kidareh_current_user = user_data
     return user_data
 
