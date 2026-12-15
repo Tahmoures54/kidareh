@@ -702,7 +702,9 @@ def test_first_product_form_is_minimal_and_uses_store_defaults():
     assert '<details class="seller-optional-product-details">' in form
     assert 'name="image" type="file"' in form
     assert 'productForm.elements.city.value = store.city || ""' in script
-    assert 'categorySelect.value = store.category' in script
+    assert 'store.product_category_default || store.category ||' in script
+    assert 'applyProductCategoryDefault();' in script
+    assert script.count('applyProductCategoryDefault();') >= 2
     assert 'ثبت اولین کالا' in script
     assert 'مشاهده فروشگاه' in script
 
