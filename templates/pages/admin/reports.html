@@ -213,6 +213,7 @@
 
 <nav class="admin-subnav" aria-label="بخش‌های مدیریت">
   <a href="/admin">داشبورد</a>
+  <a href="/admin/stores">مدیریت فروشگاه‌ها</a>
   <a href="/admin/reports" aria-current="page">گزارش‌ها</a>
   <a href="/support">پشتیبانی</a>
   <a href="/">بازگشت به سایت</a>
@@ -221,8 +222,7 @@
 <div class="admin-access-note" role="note">
   <span aria-hidden="true">🔑</span>
   <div>
-    دسترسی فقط برای شماره تنظیم‌شده در <code>ADMIN_PHONE</code> مجاز است.
-    اگر خطای «این حساب مدیر نیست» دیدید، متغیر محیطی را بررسی کنید.
+    دسترسی بر اساس سیاست مرکزی مالک پلتفرم و مدیران ارشد تأییدشده کنترل می‌شود.
   </div>
 </div>
 
@@ -365,7 +365,7 @@
         const data = await response.json().catch(() => ({}));
         if (response.status === 403) {
           renderError(
-            "این حساب مدیر نیست. متغیر ADMIN_PHONE سرور را بررسی کنید.",
+            "این حساب دسترسی مدیریت گزارش‌ها را ندارد.",
             { retry: false }
           );
           return;
