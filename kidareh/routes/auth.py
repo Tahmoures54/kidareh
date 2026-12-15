@@ -10,7 +10,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from sqlalchemy.exc import IntegrityError
 
 from ..core import current_user, csrf_valid, get_connection
-from ..modules.admin.service import is_platform_owner_phone
+from ..modules.admin.service import is_platform_owner_phone, platform_role
 from ..data_catalog import is_city_name, normalize_location_name
 from ..services.sms import send_otp
 
@@ -959,6 +959,9 @@ def auth_me():
         response = jsonify({
             "user": user,
             "csrf_token": session["csrf_token"],
+            # Admin identity is derived server-side from the verified phone
+            # and the out-of-band owner/admin configuration.
+            "platform_role": platform_role(user),
         })
 
     # Authentication state is session-specific and must never be reused from
