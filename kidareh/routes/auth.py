@@ -280,7 +280,7 @@ def request_otp():
                 ).fetchone()
             if active_flow:
                 phone = active_flow["phone"]
-    requested_role = payload.get("role", "buyer")
+    requested_role = payload.get("role")
 
     if not isinstance(requested_role, str) or requested_role not in {
         "buyer",
