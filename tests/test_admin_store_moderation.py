@@ -129,6 +129,7 @@ def test_moderation_rejects_missing_reason_and_non_admin(monkeypatch, tmp_path):
 
 def test_soft_deleted_store_can_only_be_recovered_by_platform_owner(monkeypatch, tmp_path):
     client, owner_id, _, store_id, _ = _setup(monkeypatch, tmp_path)
+    _login(client, owner_id)
     deleted = client.patch(
         f"/api/admin/stores/{store_id}",
         json={"action": "delete", "reason": "حذف نرم برای تخلف تکراری"},
