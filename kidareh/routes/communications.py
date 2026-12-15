@@ -1,15 +1,15 @@
 """Buyer/seller conversations, customer support tickets, and admin overview."""
-import os
 from flask import Blueprint, current_app, jsonify, request
 from ..core import current_user, csrf_valid, get_connection
 from ..services import rate_limits
+from ..modules.admin.service import is_platform_owner, is_super_admin, platform_role
 
 bp = Blueprint("communications", __name__)
 
 
 def is_admin(user):
-    admin_phone = os.environ.get("ADMIN_PHONE", "").strip()
-    return bool(user and admin_phone and user.get("phone") == admin_phone and user.get("phone_verified_at"))
+    """Compatibility wrapper: all platform super admins can use admin APIs."""
+    return is_super_admin(user)
 
 
 def require_user():
@@ -304,7 +304,14 @@ def admin_dashboard():
             (SELECT body FROM support_messages m WHERE m.ticket_id=t.id ORDER BY m.id DESC LIMIT 1) AS last_message
             FROM support_tickets t JOIN users u ON u.id=t.user_id
             ORDER BY CASE t.status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END, t.updated_at DESC LIMIT 50""").fetchall()
-    return jsonify({"counts": counts, "revenue_toman": int(revenue or 0), "users": [dict(row) for row in users], "activity": [dict(row) for row in activity], "tickets": [dict(row) for row in tickets]})
+    return jsonify({
+        "counts": counts,
+        "revenue_toman": int(revenue or 0),
+        "users": [dict(row) for row in users],
+        "activity": [dict(row) for row in activity],
+        "tickets": [dict(row) for row in tickets],
+        "admin_identity": {"role": platform_role(user), "is_platform_owner": is_platform_owner(user)},
+    })
 
 
 @bp.patch("/api/admin/users/<int:user_id>")
@@ -323,8 +330,8 @@ def admin_update_user(user_id):
         target = db.execute("SELECT id,phone FROM users WHERE id=?", (user_id,)).fetchone()
         if not target:
             return jsonify({"error": "user_not_found"}), 404
-        if target["id"] == user["id"] or target["phone"] == os.environ.get("ADMIN_PHONE", "").strip():
-            return jsonify({"error": "protected_user", "message": "حساب مدیر اصلی قابل مسدودسازی نیست."}), 400
+        if target["id"] == user["id"] or is_platform_owner({"phone": target["phone"], "phone_verified_at": "configured"}):
+            return jsonify({"error": "protected_user", "message": "حساب مالک اصلی سایت قابل مسدودسازی نیست."}), 400
         db.execute("UPDATE users SET is_banned=?,ban_reason=? WHERE id=?", (int(payload["is_banned"]), str(payload.get("reason", ""))[:300] if payload["is_banned"] else "", user_id))
     return jsonify({"ok": True})
 
