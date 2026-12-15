@@ -35,10 +35,13 @@
           <span class="auth-captcha-question" id="registerCaptchaQuestion" aria-live="polite">در حال دریافت…</span>
           <input class="auth-input auth-captcha-input" id="registerCaptchaAnswer" name="captcha_answer" type="text" inputmode="numeric" autocomplete="off" placeholder="پاسخ" dir="ltr" required>
         </div>
-        <label class="auth-legal-note" style="display:flex;align-items:flex-start;gap:.55rem">
-          <input id="registerTerms" type="checkbox" required style="margin-top:.35rem">
-          <span>با ادامه، <a href="/terms" target="_blank" rel="noopener noreferrer">قوانین و شرایط استفاده</a> و <a href="/privacy" target="_blank" rel="noopener noreferrer">حریم خصوصی</a> کی‌داره را می‌پذیرم.</span>
-        </label>
+        <p class="auth-legal-note">
+          با وارد کردن شماره تلفن و ادامه، شما
+          <a href="/terms" target="_blank" rel="noopener noreferrer">قوانین و مقررات</a>
+          و
+          <a href="/privacy" target="_blank" rel="noopener noreferrer">سیاست حفظ حریم خصوصی</a>
+          کی‌داره را می‌پذیرید.
+        </p>
         <button class="button button-primary auth-submit" id="requestOtpButton" type="submit">دریافت کد تأیید</button>
         <p class="auth-feedback" id="registerPhoneFeedback" role="status" aria-live="polite"></p>
       </form>
