@@ -57,8 +57,14 @@ def platform_role(user):
     return None
 
 
+def is_platform_owner_phone(phone):
+    """Check the configured owner phone after an independent OTP verification."""
+    configured_owner = platform_owner_phone()
+    return bool(configured_owner and normalize_admin_phone(phone) == configured_owner)
+
+
 def is_platform_owner(user):
-    return platform_role(user) == "owner"
+    return bool(user and user.get("phone_verified_at") and is_platform_owner_phone(user.get("phone")))
 
 
 def is_super_admin(user):
