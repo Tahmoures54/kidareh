@@ -281,12 +281,12 @@ def request_otp():
                 ).fetchone()
             if active_flow:
                 phone = active_flow["phone"]
-    requested_role = payload.get("role", "buyer")
-
-    if not isinstance(requested_role, str) or requested_role not in {
-        "buyer",
-        "seller",
-    }:
+    requested_role = payload.get("role")
+    # Account type is selected after OTP verification on the profile step.
+    # Older clients may send an early intent; validate it only when present.
+    if requested_role is not None and (
+        not isinstance(requested_role, str) or requested_role not in {"buyer", "seller"}
+    ):
         return jsonify({
             "error": "invalid_role",
             "message": "نوع حساب معتبر نیست.",
@@ -772,7 +772,7 @@ def complete_profile():
 
     payload = _json_payload()
     name = payload.get("name", "")
-    role = payload.get("role", "buyer")
+    role = payload.get("role")
 
     if not isinstance(name, str) or not name.strip() or len(name.strip()) > 80:
         return jsonify({
