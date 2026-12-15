@@ -286,3 +286,88 @@ def test_admin_dashboard_rejects_non_admin(monkeypatch, tmp_path):
         f"/api/admin/users/{other_user_id}",
         json={"is_banned": True, "reason": "test"},
     ).status_code == 403
+
+def test_platform_owner_is_automatically_super_admin_and_is_reported(monkeypatch, tmp_path):
+    client, owner_id, _ = setup_client(monkeypatch, tmp_path, phone="09160684552")
+    monkeypatch.setenv("PLATFORM_OWNER_PHONE", "09160684552")
+    monkeypatch.setenv("ADMIN_PHONE", "09129999999")  # New setting takes precedence.
+
+    response = client.get("/api/admin/dashboard")
+    assert response.status_code == 200
+    assert response.get_json()["admin_identity"] == {
+        "role": "owner",
+        "is_platform_owner": True,
+    }
+
+    with app_module.get_connection() as db:
+        target_id = _create_user(db, "کاربر عادی", "09120000077", role="buyer")
+        db.commit()
+
+    banned = client.patch(
+        f"/api/admin/users/{owner_id}",
+        json={"is_banned": True, "reason": "must not ban owner"},
+    )
+    assert banned.status_code == 400
+    assert banned.get_json()["error"] == "protected_user"
+
+    allowed = client.patch(
+        f"/api/admin/users/{target_id}",
+        json={"is_banned": True, "reason": "test"},
+    )
+    assert allowed.status_code == 200
+
+
+def test_delegated_super_admin_does_not_receive_owner_authority(monkeypatch, tmp_path):
+    client, _, _ = setup_client(monkeypatch, tmp_path, phone="09120000000")
+    monkeypatch.setenv("PLATFORM_OWNER_PHONE", "09160684552")
+    monkeypatch.setenv("SUPER_ADMIN_PHONES", "09120000000")
+
+    response = client.get("/api/admin/dashboard")
+    assert response.status_code == 200
+    assert response.get_json()["admin_identity"] == {
+        "role": "super_admin",
+        "is_platform_owner": False,
+    }
+
+
+def test_unverified_owner_phone_has_no_admin_access(monkeypatch, tmp_path):
+    client, owner_id, _ = setup_client(monkeypatch, tmp_path, phone="09160684552")
+    monkeypatch.setenv("PLATFORM_OWNER_PHONE", "09160684552")
+    with app_module.get_connection() as db:
+        db.execute("UPDATE users SET phone_verified_at='' WHERE id=?", (owner_id,))
+        db.commit()
+
+    assert client.get("/api/admin/dashboard").status_code == 403
+
+
+def test_delegated_super_admin_cannot_ban_platform_owner(monkeypatch, tmp_path):
+    client, owner_id, _ = setup_client(monkeypatch, tmp_path, phone="09160684552")
+    with app_module.get_connection() as db:
+        delegated_id = _create_user(db, "مدیر واگذارشده", "09120000088", role="buyer")
+        db.commit()
+    monkeypatch.setenv("PLATFORM_OWNER_PHONE", "09160684552")
+    monkeypatch.setenv("SUPER_ADMIN_PHONES", "09120000088")
+
+    _login(client, delegated_id)
+    response = client.patch(
+        f"/api/admin/users/{owner_id}",
+        json={"is_banned": True, "reason": "must not ban owner"},
+    )
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "protected_user"
+
+
+def test_admin_phone_normalization_accepts_persian_digits(monkeypatch):
+    from kidareh.modules.admin.service import normalize_admin_phone
+
+    assert normalize_admin_phone("۰۹۱۶۰۶۸۴۵۵۲") == "09160684552"
+    assert normalize_admin_phone("+98 916 068 4552") == "09160684552"
+    assert normalize_admin_phone("12345") == ""
+
+
+def test_configured_owner_phone_check_normalizes_and_requires_exact_identity(monkeypatch):
+    from kidareh.modules.admin.service import is_platform_owner_phone
+
+    monkeypatch.setenv("PLATFORM_OWNER_PHONE", "09160684552")
+    assert is_platform_owner_phone("۰۹۱۶۰۶۸۴۵۵۲") is True
+    assert is_platform_owner_phone("09160684553") is False
