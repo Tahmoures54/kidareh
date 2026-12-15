@@ -1007,6 +1007,11 @@ def initialize_database() -> None:
 
             if _is_production_environment():
                 _remove_legacy_demo_data()
+            # PostgreSQL startup uses Alembic directly and returns before the
+            # SQLite feature-schema coordinator. Provision this feature-owned
+            # moderation schema here as well, before any public route reads it.
+            from .routes.admin_stores import ensure_tables as ensure_admin_store_moderation
+            ensure_admin_store_moderation()
             with get_connection() as connection:
                 _ensure_performance_indexes(connection)
                 _ensure_listings_fts(connection)
