@@ -245,6 +245,8 @@ def update_store(store_id: int):
             return jsonify({"error": "store_not_found"}), 404
         if store["owner_id"] != user["id"]:
             return jsonify({"error": "store_forbidden", "message": "فقط صاحب فروشگاه می‌تواند اطلاعات آن را تغییر دهد."}), 403
+        if store["moderation_status"] == "deleted":
+            return jsonify({"error": "store_deleted", "message": "این فروشگاه حذف نرم شده و امکان ویرایش ندارد."}), 409
         if user.get("role") != "seller":
             return jsonify({
                 "error": "seller_account_required",
