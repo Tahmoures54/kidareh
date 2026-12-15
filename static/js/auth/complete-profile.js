@@ -6,7 +6,7 @@
   const feedback = document.querySelector("#completeProfileFeedback");
   const button = document.querySelector("#completeProfileButton");
   let busy = false;
-  function selectedRole() { return form.querySelector('input[name="role"]:checked')?.value || "buyer"; }
+  function selectedRole() { return form.querySelector('input[name="role"]:checked')?.value || ""; }
   const requestedNext = Auth.safeNext(new URLSearchParams(location.search).get("next") || "");
   const requestedPath = requestedNext.split(/[?#]/, 1)[0];
   if (requestedPath === "/seller" || requestedPath.startsWith("/seller/") || requestedPath === "/monetization") {
@@ -21,6 +21,7 @@
     event.preventDefault();
     if (busy) return;
     const role = selectedRole();
+    if (!role) { Auth.feedback(feedback, "لطفاً نوع حساب خود را انتخاب کنید: فروشگاه‌دار یا خریدار.", true); form.querySelector('input[name="role"]')?.focus(); return; }
     let marketCity = "";
     try { marketCity = localStorage.getItem("kidareh.marketCity") || ""; } catch (_) { /* City is optional when storage is unavailable. */ }
     const payload = { name: document.querySelector("#profileName").value.trim(), role, city: role === "buyer" ? marketCity : "" };
