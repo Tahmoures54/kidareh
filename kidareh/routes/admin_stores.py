@@ -116,9 +116,9 @@ def moderate_store(store_id):
                 suspended_at=CURRENT_TIMESTAMP,suspended_by=?,suspension_reason=?,deleted_at=''
                 WHERE id=?""", (actor["id"], reason.strip(), store_id))
         elif action == "restore":
-            if store["moderation_status"] == "deleted":
-                return jsonify({"error": "store_deleted", "message": "فروشگاه حذف نرم شده است؛ برای بازگردانی نیاز به فرایند بازیابی مالک دارد."}), 409
-            db.execute("""UPDATE stores SET moderation_status='active',
+            if store["moderation_status"] == "deleted" and not is_platform_owner(actor):
+                return jsonify({"error": "owner_required", "message": "بازیابی فروشگاه حذف نرم‌شده فقط در اختیار مالک پلتفرم است."}), 403
+            db.execute("""UPDATE stores SET moderation_status='active',deleted_at='',
                 suspended_at='',suspended_by=NULL,suspension_reason='' WHERE id=?""", (store_id,))
         else:
             db.execute("""UPDATE stores SET moderation_status='deleted',deleted_at=CURRENT_TIMESTAMP,
