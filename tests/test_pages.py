@@ -329,6 +329,11 @@ def test_city_combobox_uses_full_location_api_and_starts_with_popular_cities(mon
     register_html = client.get("/register").get_data(as_text=True)
     assert 'id="registerPhone"' in register_html
     assert 'id="registerPhoneForm"' in register_html
+    assert 'id="registerTerms"' not in register_html
+    assert 'type="checkbox"' not in register_html
+    assert "با وارد کردن شماره تلفن و ادامه" in register_html
+    assert 'href="/terms"' in register_html
+    assert 'href="/privacy"' in register_html
     with client.session_transaction() as browser_session:
         browser_session["auth_flow_id"] = "pending-profile-flow"
     profile_html = client.get("/register/profile").get_data(as_text=True)
