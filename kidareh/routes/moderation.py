@@ -1,8 +1,8 @@
 """Authenticated content reports and a minimal phone-configured moderation queue."""
-import os
 from flask import Blueprint, jsonify, request
 from ..core import current_user, csrf_valid, delete_uploaded_image, get_connection
 from ..services import rate_limits
+from ..modules.admin.service import is_super_admin
 
 bp = Blueprint("moderation", __name__)
 
@@ -32,9 +32,8 @@ def ensure_tables() -> None:
 
 
 def is_admin(user):
-    phone = os.environ.get("ADMIN_PHONE", "").strip()
-    return bool(user and phone and user.get("phone") == phone and user.get("phone_verified_at"))
-
+    """Use the centralized verified platform-admin policy."""
+    return is_super_admin(user)
 
 def _require_admin():
     """Return an error response when the caller is not the configured admin."""
