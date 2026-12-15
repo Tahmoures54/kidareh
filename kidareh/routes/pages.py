@@ -1,10 +1,9 @@
-import os
-
 from flask import Blueprint, Response, abort, current_app, redirect, render_template, request, session, url_for
 from xml.sax.saxutils import escape as xml_escape
 from urllib.parse import urlencode, urljoin
 import uuid
 from ..core import CATEGORIES, current_user, get_connection
+from ..modules.admin.service import is_super_admin, platform_role
 from ..data_catalog import CATEGORY_TREE, TRADE_GROUPS
 
 bp = Blueprint("pages", __name__)
@@ -40,8 +39,7 @@ def _admin_required():
     user = current_user()
     if not user:
         return redirect("/register?" + urlencode({"next": request.full_path.rstrip("?")}))
-    admin_phone = os.environ.get("ADMIN_PHONE", "").strip()
-    if not admin_phone or user.get("phone") != admin_phone or not user.get("phone_verified_at"):
+    if not is_super_admin(user):
         abort(403)
     return None
 
@@ -285,7 +283,8 @@ def admin_dashboard_page():
     required = _admin_required()
     if required:
         return required
-    return render_marketplace_page("pages/admin/dashboard.html")
+    user = current_user()
+    return render_marketplace_page("pages/admin/dashboard.html", platform_role=platform_role(user))
 
 
 @bp.get("/admin/reports")

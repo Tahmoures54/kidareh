@@ -10,6 +10,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from sqlalchemy.exc import IntegrityError
 
 from ..core import current_user, csrf_valid, get_connection
+from ..modules.admin.service import is_platform_owner_phone
 from ..data_catalog import is_city_name, normalize_location_name
 from ..services.sms import send_otp
 
@@ -693,7 +694,7 @@ def verify_otp():
             (flow["phone"],),
         ).fetchone()
 
-        if user and user["is_banned"]:
+        if user and user["is_banned"] and not is_platform_owner_phone(flow["phone"]):
             connection.execute(
                 "UPDATE auth_flows SET state = 'blocked', updated_at = ? WHERE id = ?",
                 (now, flow_id),
