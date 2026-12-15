@@ -67,7 +67,7 @@ def test_platform_owner_can_suspend_and_restore_store_without_admin_phone(monkey
         audit = db.execute("SELECT action,target_type,target_id FROM admin_audit_log ORDER BY id DESC LIMIT 1").fetchone()
     assert row["moderation_status"] == "suspended"
     assert row["suspension_reason"] == "گزارش تخلف تأییدشده"
-    assert tuple(audit) == ("suspend", "store", store_id)
+    assert (audit["action"], audit["target_type"], audit["target_id"]) == ("suspend", "store", store_id)
 
     restored = client.patch(
         f"/api/admin/stores/{store_id}",
