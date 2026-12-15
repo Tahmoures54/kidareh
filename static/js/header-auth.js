@@ -3,6 +3,7 @@
   const loginLink = document.querySelector("#headerLoginLink");
   const registerLink = document.querySelector("#headerRegisterLink");
   const accountLink = document.querySelector("#headerAccountLink");
+  const adminLink = document.querySelector("#headerAdminLink");
   const logoutButton = document.querySelector("#headerLogoutButton");
   const legalLinks = document.querySelector("#legalLinks");
   if (!loginLink || !registerLink || !accountLink || !logoutButton) return;
@@ -28,6 +29,11 @@
       const signedIn = Boolean(data.user);
       const buyerAccount = data.user?.role === "buyer";
       const sellerAccount = data.user?.role === "seller";
+      const platformRole = data.platform_role;
+      if (adminLink) {
+        adminLink.textContent = platformRole === "owner" ? "مدیریت مالک سایت" : "مدیریت سایت";
+        setVisible(adminLink, signedIn && ["owner", "super_admin"].includes(platformRole));
+      }
       document.querySelectorAll('a[href^="/seller"], a[href="/monetization"]').forEach((link) => {
         if (signedIn && buyerAccount) setVisible(link, false);
       });
