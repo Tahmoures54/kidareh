@@ -722,12 +722,15 @@ def test_shared_import_map_is_valid_json_on_rendered_pages(client):
     assert "header-auth.js" in imports["kidareh-header-auth"]
 
 
-def test_buyer_registration_defaults_to_buyer_but_seller_intent_is_preserved():
+def test_account_type_must_be_selected_and_seller_intent_is_preserved():
     profile = read("templates/pages/auth/complete_profile.html")
     legacy_profile = read("templates/pages/auth/register.html")
     script = read("static/js/auth/complete-profile.js")
     legacy_script = read("static/js/auth-pages.js")
-    assert 'name="role" value="buyer" checked' in profile
+    assert 'name="role" value="buyer">' in profile
+    assert 'name="role" value="buyer" checked' not in profile
+    assert 'function selectedRole() { return form.querySelector(\'input[name="role"]:checked\')?.value || ""; }' in script
+    assert 'لطفاً نوع حساب خود را انتخاب کنید' in script
     assert 'name="role" value="seller">' in profile
     assert 'requestedPath === "/seller"' in script
     assert 'Auth.redirectForUser(data.user, next)' in script
