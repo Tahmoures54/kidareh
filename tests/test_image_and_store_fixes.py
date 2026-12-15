@@ -479,3 +479,41 @@ def test_store_directory_nearby_ranks_by_distance_and_filters_radius(monkeypatch
     assert invalid.status_code == 400
     assert invalid.get_json()["error"] == "invalid_coordinates"
 
+
+
+
+def test_my_store_resolves_legacy_store_category_for_product_default(monkeypatch, tmp_path):
+    client, _, store_id = setup_test_database(monkeypatch, tmp_path)
+
+    # Store registration historically persisted the visible Persian group name.
+    with app_module.get_connection() as connection:
+        connection.execute(
+            "UPDATE stores SET category = ? WHERE id = ?",
+            ("لوازم خانگی", store_id),
+        )
+
+    response = client.get("/api/my/store")
+    assert response.status_code == 200
+    item = response.get_json()["item"]
+    assert item["category"] == "لوازم خانگی"
+    assert item["product_category_default"] == "home_appliances_group"
+
+    # Current store edits persist stable IDs; those should pass through unchanged.
+    with app_module.get_connection() as connection:
+        connection.execute(
+            "UPDATE stores SET category = ? WHERE id = ?",
+            ("furniture", store_id),
+        )
+
+    response = client.get("/api/my/store")
+    assert response.status_code == 200
+    assert response.get_json()["item"]["product_category_default"] == "furniture"
+
+
+def test_seller_product_form_uses_store_category_default_after_reset():
+    from pathlib import Path
+
+    source = Path("static/js/seller.js").read_text(encoding="utf-8")
+    assert "store.product_category_default || store.category ||" in source
+    assert "applyProductCategoryDefault();" in source
+    assert source.count("applyProductCategoryDefault();") >= 2
