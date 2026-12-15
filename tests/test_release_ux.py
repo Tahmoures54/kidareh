@@ -200,6 +200,15 @@ def test_home_has_single_primary_cta_above_the_fold():
     assert 'class="home-intro-art"' not in hero
 
 
+def test_home_carousel_second_line_is_hierarchically_smaller_and_cards_remain_readable():
+    css = read("static/css/home.css")
+    assert ".home-intro[data-home-carousel] .home-promo-slide h2 span" in css
+    assert "font-size: .82em;" in css
+    assert "max-height: calc(100% - 112px);" in css
+    assert "overflow-y: auto;" in css
+    assert "max-height: calc(100% - 104px);" in css
+
+
 def test_home_empty_market_guides_first_local_seller_and_filtered_search():
     template = read("templates/index.html")
     app_js = read("static/js/app.js")
