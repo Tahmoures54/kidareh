@@ -338,3 +338,28 @@ def test_unverified_owner_phone_has_no_admin_access(monkeypatch, tmp_path):
         db.commit()
 
     assert client.get("/api/admin/dashboard").status_code == 403
+
+
+def test_delegated_super_admin_cannot_ban_platform_owner(monkeypatch, tmp_path):
+    client, owner_id, _ = setup_client(monkeypatch, tmp_path, phone="09160684552")
+    with app_module.get_connection() as db:
+        delegated_id = _create_user(db, "مدیر واگذارشده", "09120000088", role="buyer")
+        db.commit()
+    monkeypatch.setenv("PLATFORM_OWNER_PHONE", "09160684552")
+    monkeypatch.setenv("SUPER_ADMIN_PHONES", "09120000088")
+
+    _login(client, delegated_id)
+    response = client.patch(
+        f"/api/admin/users/{owner_id}",
+        json={"is_banned": True, "reason": "must not ban owner"},
+    )
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "protected_user"
+
+
+def test_admin_phone_normalization_accepts_persian_digits(monkeypatch):
+    from kidareh.modules.admin.service import normalize_admin_phone
+
+    assert normalize_admin_phone("۰۹۱۶۰۶۸۴۵۵۲") == "09160684552"
+    assert normalize_admin_phone("+98 916 068 4552") == "09160684552"
+    assert normalize_admin_phone("12345") == ""
