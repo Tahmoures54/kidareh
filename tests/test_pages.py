@@ -397,8 +397,18 @@ def test_homepage_uses_seller_focused_hero_and_image_promo_carousel(monkeypatch,
     assert 'id="homeMessageAction"' not in template
     assert "window.setInterval(" in script
     assert "const CYCLE_MS = 5200" in script
-    assert "mouseenter" not in script and "mouseleave" not in script
-    assert "return !reduceMotion.matches && !manuallyPaused && onScreen && !document.hidden" in script
+    assert 'visual.addEventListener("focusin"' in script
+    assert 'visual.addEventListener("mouseenter"' in script
+    assert 'visual.addEventListener("mouseleave"' in script
+    assert "slide.inert = !isActive" in script
+    assert "slide.setAttribute(\"aria-hidden\", String(!isActive))" in script
+    assert "!focusStopped" in script and "!pointerPaused" in script
+
+    mobile_css = _read_project_file("static", "css", "mobile-first.css")
+    assert ".home-intro[data-home-carousel] .home-promo-controls .home-promo-dot" in mobile_css
+    assert "min-width: 32px;" in mobile_css
+    assert ".home-intro[data-home-carousel] .home-promo-link" in mobile_css
+    assert "min-height: 48px;" in mobile_css
     assert "v=20261203-home-empty-market" in html
     assert 'prefers-reduced-motion: reduce' in script
     assert 'dot.addEventListener("click"' in script
