@@ -105,7 +105,7 @@ select, textarea, .input {
   .header-auth-button,
   #headerAccountLink,
   #installAppButton {
-    min-height: 42px;
+    min-height: 48px;
     padding-inline: 12px;
     font-size: 14px;
   }
@@ -246,7 +246,7 @@ select, textarea, .input {
 
   .home-city-picker,
   .home-location-nearby {
-    min-height: 46px;
+    min-height: 48px;
   }
 
   .home-location-nearby {
@@ -269,8 +269,8 @@ select, textarea, .input {
   }
 
   .home-promo-controls button {
-    min-width: 42px;
-    min-height: 42px;
+    min-width: 48px;
+    min-height: 48px;
   }
 
   .home-product-search {
@@ -283,7 +283,7 @@ select, textarea, .input {
   }
 
   .home-product-search button {
-    min-height: 44px;
+    min-height: 48px;
     padding-inline: 13px;
     font-size: 14px;
   }
