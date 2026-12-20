@@ -353,3 +353,53 @@ select, textarea, .input {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+
+/* Homepage carousel: keep the visible dot small while giving it a real touch target. */
+@media (max-width: 600px) {
+  .home-intro[data-home-carousel] .home-promo-controls .home-promo-dot {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+  }
+
+  .home-intro[data-home-carousel] .home-promo-controls .home-promo-dot::before {
+    content: "";
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.62);
+    transition: width 0.2s ease, background 0.2s ease;
+  }
+
+  .home-intro[data-home-carousel] .home-promo-controls .home-promo-dot[aria-current="true"]::before {
+    width: 22px;
+    background: #67E8F9;
+  }
+
+  .home-intro[data-home-carousel] .home-promo-link {
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .home-intro[data-home-carousel] .home-promo-slide {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-intro[data-home-carousel] .home-promo-controls .home-promo-dot::before {
+    transition: none;
+  }
+}
