@@ -72,6 +72,9 @@
   {% endif %}
 
   {% block head %}{% endblock %}
+
+  {# Mobile-first typography and touch refinements; intentionally last in cascade. #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-first.css') }}?v=20261220-mobile-ux">
 </head>
 
 <body class="inner-page" data-page="{{ request.path }}">
