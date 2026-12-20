@@ -20,14 +20,29 @@
   let active = Math.max(0, slides.findIndex((slide) => slide.classList.contains("is-active")));
   let timer = null;
   let manuallyPaused = false;
+  let focusStopped = false;
+  let pointerPaused = false;
+  let pointerInteraction = false;
   let onScreen = true;
   let touchStartX = null;
 
+  function syncSlides() {
+    slides.forEach((slide, index) => {
+      const isActive = index === active;
+      slide.setAttribute("aria-hidden", String(!isActive));
+      // aria-hidden alone does not remove links in off-screen slides from tab order.
+      slide.inert = !isActive;
+    });
+    dots.forEach((dot, index) => dot.setAttribute("aria-current", String(index === active)));
+  }
+
   function renderPauseButton() {
     if (!pauseButton) return;
-    pauseButton.setAttribute("aria-pressed", String(manuallyPaused));
-    pauseButton.textContent = manuallyPaused ? "ادامه حرکت" : "توقف حرکت";
-    pauseButton.setAttribute("aria-label", manuallyPaused ? "ادامه پخش خودکار پیام‌ها" : "توقف پخش خودکار پیام‌ها");
+    const paused = manuallyPaused || focusStopped || reduceMotion.matches;
+    pauseButton.hidden = reduceMotion.matches;
+    pauseButton.setAttribute("aria-pressed", String(paused));
+    pauseButton.textContent = paused ? "ادامه حرکت" : "توقف حرکت";
+    pauseButton.setAttribute("aria-label", paused ? "ادامه پخش خودکار پیام‌ها" : "توقف پخش خودکار پیام‌ها");
   }
 
   function show(next) {
@@ -37,14 +52,11 @@
     const previous = active;
     slides[previous].classList.remove("is-active");
     slides[previous].classList.add("is-exiting");
-    slides[previous].setAttribute("aria-hidden", "true");
-    dots[previous].setAttribute("aria-current", "false");
 
     active = index;
     slides[active].classList.remove("is-exiting");
     slides[active].classList.add("is-active");
-    slides[active].setAttribute("aria-hidden", "false");
-    dots[active].setAttribute("aria-current", "true");
+    syncSlides();
 
     window.setTimeout(() => slides[previous].classList.remove("is-exiting"), reduceMotion.matches ? 0 : EXIT_MS);
   }
@@ -57,7 +69,12 @@
   }
 
   function shouldRun() {
-    return !reduceMotion.matches && !manuallyPaused && onScreen && !document.hidden;
+    return !reduceMotion.matches
+      && !manuallyPaused
+      && !focusStopped
+      && !pointerPaused
+      && onScreen
+      && !document.hidden;
   }
 
   function start() {
@@ -70,13 +87,41 @@
     start();
   }
 
+  syncSlides();
   dots.forEach((dot, index) => dot.addEventListener("click", () => navigate(index)));
   previousButton?.addEventListener("click", () => navigate(active - 1));
   nextButton?.addEventListener("click", () => navigate(active + 1));
 
   pauseButton?.addEventListener("click", () => {
-    manuallyPaused = !manuallyPaused;
+    if (manuallyPaused || focusStopped) {
+      manuallyPaused = false;
+      focusStopped = false;
+    } else {
+      manuallyPaused = true;
+    }
     renderPauseButton();
+    start();
+  });
+
+  // Keyboard focus stops rotation until the visitor explicitly restarts it.
+  visual.addEventListener("focusin", () => {
+    if (pointerInteraction) return;
+    focusStopped = true;
+    stop();
+    renderPauseButton();
+  });
+
+  visual.addEventListener("pointerdown", () => { pointerInteraction = true; }, { passive: true });
+  window.addEventListener("pointerup", () => { pointerInteraction = false; }, { passive: true });
+  window.addEventListener("pointercancel", () => { pointerInteraction = false; }, { passive: true });
+
+  // Hover pauses motion so visitors can comfortably read the current message.
+  visual.addEventListener("mouseenter", () => {
+    pointerPaused = true;
+    stop();
+  });
+  visual.addEventListener("mouseleave", () => {
+    pointerPaused = false;
     start();
   });
 
@@ -101,7 +146,10 @@
   visual.addEventListener("touchcancel", () => { touchStartX = null; start(); }, { passive: true });
 
   document.addEventListener("visibilitychange", start);
-  reduceMotion.addEventListener?.("change", start);
+  reduceMotion.addEventListener?.("change", () => {
+    renderPauseButton();
+    start();
+  });
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver((entries) => {
       onScreen = Boolean(entries[0]?.isIntersecting);
@@ -110,7 +158,6 @@
     observer.observe(visual);
   }
 
-  // Reduced-motion users still get the content rotation; CSS removes the animation.
   renderPauseButton();
   start();
 })();
