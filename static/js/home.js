@@ -50,6 +50,7 @@
     if (index === active) return;
 
     const previous = active;
+    const focusWasInsidePrevious = slides[previous].contains(document.activeElement);
     slides[previous].classList.remove("is-active");
     slides[previous].classList.add("is-exiting");
 
@@ -57,6 +58,7 @@
     slides[active].classList.remove("is-exiting");
     slides[active].classList.add("is-active");
     syncSlides();
+    if (focusWasInsidePrevious) dots[active].focus({ preventScroll: true });
 
     window.setTimeout(() => slides[previous].classList.remove("is-exiting"), reduceMotion.matches ? 0 : EXIT_MS);
   }
