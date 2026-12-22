@@ -58,3 +58,11 @@ def test_mobile_admin_and_auth_layouts_do_not_force_wide_columns():
     assert ".auth-shell{width:100%;max-width:100%;grid-template-columns:minmax(0,1fr)" in css
     assert ".admin-dashboard{grid-template-columns:minmax(0,1fr);min-width:0}" in css
     assert ".admin-table-wrap{width:100%;max-width:100%;overflow-x:auto}" in css
+
+
+def test_mobile_admin_dashboard_targets_its_rendered_table_wrapper():
+    css = Path("static/css/responsive-all-pages.css").read_text(encoding="utf-8")
+    communications = Path("static/js/communications.js").read_text(encoding="utf-8")
+    assert 'class="table-wrap"' in communications
+    assert ".table-wrap{max-width:100%;overflow-x:auto" in css
+    assert ".table-wrap table{min-width:620px}" in css
