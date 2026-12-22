@@ -35,3 +35,26 @@ def test_mobile_bottom_navigation_labels_can_wrap_on_narrow_screens():
     assert ".mobile-nav-item>span:last-child{max-width:100%;white-space:normal;" in css
     assert "overflow-wrap:anywhere;line-height:1.2;text-align:center" in css
     assert ".mobile-nav-item>span:last-child{max-width:100%;white-space:nowrap}" not in css
+
+
+def test_mobile_page_families_have_dedicated_responsive_rules():
+    css = Path("static/css/responsive-all-pages.css").read_text(encoding="utf-8")
+    required = (
+        ".home-location-inner",
+        ".page-search,.stores-search-form",
+        ".product-detail-panel",
+        ".stores-hero-inner",
+        ".store-contact-details",
+        ".auth-role-grid",
+        ".admin-subnav",
+        ".seller-identity-row",
+    )
+    for selector in required:
+        assert selector in css, f"Missing mobile rule for {selector}"
+
+
+def test_mobile_admin_and_auth_layouts_do_not_force_wide_columns():
+    css = Path("static/css/responsive-all-pages.css").read_text(encoding="utf-8")
+    assert ".auth-shell{width:100%;max-width:100%;grid-template-columns:minmax(0,1fr)" in css
+    assert ".admin-dashboard{grid-template-columns:minmax(0,1fr);min-width:0}" in css
+    assert ".admin-table-wrap{width:100%;max-width:100%;overflow-x:auto}" in css
