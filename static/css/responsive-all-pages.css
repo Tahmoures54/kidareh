@@ -72,3 +72,74 @@ dialog{width:min(100% - 20px,620px);max-width:calc(100vw - 20px);max-height:calc
 @media(prefers-reduced-motion:reduce){
 *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}
 }
+
+/* Page-by-page mobile polish: home, discovery, detail, stores, auth and consoles. */
+@media(max-width:760px){
+  /* 1. Home: keep location controls and hero content readable without clipping. */
+  .home-location-inner{flex-wrap:wrap;align-items:flex-start;gap:10px}
+  .home-location-copy{min-width:0;flex:1 1 180px}
+  .home-location-controls{display:flex;flex:1 1 100%;flex-wrap:wrap;gap:8px}
+  .home-location-controls>*{min-width:0;flex:1 1 140px}
+  .home-intro{min-width:0}
+  .home-promo-visual{max-width:100%;overflow:hidden}
+  .home-promo-slide{min-width:0}
+  .home-category-rail{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+
+  /* 2. Search and discovery: stack filters and nearby controls in reading order. */
+  .page-search,.stores-search-form{grid-template-columns:minmax(0,1fr);width:100%}
+  .page-search>* ,.stores-search-form>*{width:100%;min-width:0}
+  .nearby-search-controls,.stores-nearby-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+  .nearby-radius-control,.stores-nearby-radius{width:100%;min-width:0}
+  .search-city-input-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .page-results-head{gap:8px}
+
+  /* 3. Product detail: media, purchase information and chat become a clear stack. */
+  .product-detail-panel{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+  .product-detail-art{width:100%;min-width:0;overflow:hidden}
+  .product-detail-art img{width:100%;height:100%;max-height:360px;object-fit:contain}
+  .product-detail-copy,.product-chat-panel{min-width:0;width:100%}
+  .product-chat-panel{padding:14px}
+
+  /* 4. Store directory and 5. store profile: controls and actions get full-width targets. */
+  .stores-hero-inner{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+  .stores-search-panel,.stores-results,.store-detail-page,.store-hero{min-width:0;width:100%}
+  .stores-search-input-wrap{min-width:0;width:100%}
+  .stores-search-button,.stores-nearby-button{width:100%}
+  .store-ad-banner,.store-ad-banner-frame{max-width:100%;overflow:hidden}
+  .store-contact-details{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+  .store-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .store-actions>*{min-width:0;width:100%}
+  .store-growth-prompt{min-width:0}
+
+  /* 6. Login and registration: one-column form, predictable captcha and role cards. */
+  .auth-page{padding-inline:var(--mobile-gutter)}
+  .auth-shell{width:100%;max-width:100%;grid-template-columns:minmax(0,1fr);gap:0}
+  .auth-panel{min-width:0;width:100%;padding:clamp(16px,4vw,24px)}
+  .auth-form,.auth-step{min-width:0;width:100%}
+  .auth-role-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .auth-role-card{min-width:0}
+  .auth-captcha-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .auth-captcha-input,.auth-otp-input,.auth-input{width:100%;min-width:0}
+  .auth-actions-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .auth-actions-row>*{width:100%;min-width:0}
+
+  /* 7. Seller/admin workspaces: horizontal navigation, compact stats and safe tables. */
+  .seller-identity-row{min-width:0;align-items:flex-start}
+  .seller-identity-copy{min-width:0}
+  .seller-metric,.seller-secondary-card,.seller-business-stats>*{min-width:0}
+  .seller-transaction-form,.seller-coordinate-fields{grid-template-columns:minmax(0,1fr)}
+  .admin-subnav{display:flex;max-width:100%;overflow-x:auto;gap:8px;overscroll-behavior-inline:contain;padding-bottom:8px}
+  .admin-subnav>*{flex:0 0 auto;white-space:nowrap}
+  .admin-dashboard{grid-template-columns:minmax(0,1fr);min-width:0}
+  .admin-dashboard>*{min-width:0}
+  .admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-table-wrap{width:100%;max-width:100%;overflow-x:auto}
+}
+@media(max-width:420px){
+  .home-location-controls>*{flex-basis:100%}
+  .home-intro-actions{grid-template-columns:minmax(0,1fr)}
+  .store-actions{grid-template-columns:minmax(0,1fr)}
+  .auth-panel{padding:16px 13px}
+  .admin-metrics{grid-template-columns:minmax(0,1fr)}
+  .seller-business-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
