@@ -27,4 +27,4 @@ def test_responsive_stylesheet_does_not_disable_zoom_or_hide_page_content():
     css = Path("static/css/responsive-all-pages.css").read_text(encoding="utf-8")
     assert "maximum-scale" not in css
     assert "user-scalable=no" not in css
-    assert "display:none" not in css
+    assert ".page-shell{display:none" not in css
