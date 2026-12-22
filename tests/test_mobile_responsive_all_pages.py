@@ -28,3 +28,10 @@ def test_responsive_stylesheet_does_not_disable_zoom_or_hide_page_content():
     assert "maximum-scale" not in css
     assert "user-scalable=no" not in css
     assert ".page-shell{display:none" not in css
+
+
+def test_mobile_bottom_navigation_labels_can_wrap_on_narrow_screens():
+    css = Path("static/css/responsive-all-pages.css").read_text(encoding="utf-8")
+    assert ".mobile-nav-item>span:last-child{max-width:100%;white-space:normal;" in css
+    assert "overflow-wrap:anywhere;line-height:1.2;text-align:center" in css
+    assert ".mobile-nav-item>span:last-child{max-width:100%;white-space:nowrap}" not in css
