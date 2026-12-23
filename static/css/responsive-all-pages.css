@@ -7,7 +7,7 @@ img,video,canvas,iframe,svg{max-width:100%}
 :where(h1,h2,h3,h4,p,a,button,label,small,strong,span,td,th){overflow-wrap:anywhere}
 :where(input,select,textarea,button){max-width:100%}:where(input,select,textarea){min-width:0}
 :where(button,a.button,.button,.btn,[role=button]){min-height:var(--mobile-touch-size)}
-.table-scroll,.table-responsive,.overflow-table{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.table-scroll,.table-responsive,.overflow-table,.table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{max-width:100%}
 @media(max-width:899px){
 .page-shell{width:calc(100% - 2*var(--mobile-gutter))}
@@ -59,8 +59,8 @@ dialog{width:min(100% - 20px,620px);max-width:calc(100vw - 20px);max-height:calc
 .seller-dialog-footer{padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))}
 .seller-product-dialog{border-radius:18px}.seller-product-dialog input[type=file]{width:100%}
 .money-orders{overflow-x:auto}.money-orders table{min-width:560px}
-.admin-table-wrap,.table-responsive{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.admin-table-wrap table,.table-responsive table{min-width:620px}
+.admin-table-wrap,.table-responsive,.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.admin-table-wrap table,.table-responsive table,.table-wrap table{min-width:620px}
 .form-actions,.button-group,.page-actions{display:grid;grid-template-columns:minmax(0,1fr)}
 .form-actions>*,.button-group>*,.page-actions>*{width:100%}
 .home-category-heading{align-items:flex-start;flex-wrap:wrap}
