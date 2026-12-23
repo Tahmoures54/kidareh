@@ -99,7 +99,7 @@ def test_catalog_match_requires_review_before_public_offer(tmp_path, monkeypatch
     assert payload["count"] == 1
     assert payload["items"][0]["store_name"] == "فروشگاه تست کاتالوگ"
     assert payload["items"][0]["distance_km"] == 0
-    assert payload["items"][0]["stock_confirmed"] is True
+    assert payload["items"][0]["seller_reports_in_stock"] is True
     assert payload["items"][0]["price_freshness"]["state"] == "fresh"
 
     # Suspended stores must disappear from both public comparison and summaries.
