@@ -170,6 +170,7 @@ def create_app(test_config=None):
     from .routes.communications import bp as communications_bp
     from .routes.seller_tools import bp as seller_tools_bp
     from .routes.admin_stores import bp as admin_stores_bp
+    from .routes.catalog import bp as catalog_bp
 
     app.register_blueprint(pages_bp)
     app.register_blueprint(auth_bp)
@@ -181,6 +182,7 @@ def create_app(test_config=None):
     app.register_blueprint(communications_bp)
     app.register_blueprint(seller_tools_bp)
     app.register_blueprint(admin_stores_bp)
+    app.register_blueprint(catalog_bp)
 
     @app.get("/sw.js")
     def service_worker():
