@@ -61,6 +61,7 @@ def initialize_feature_schemas() -> None:
     from .routes.moderation import ensure_tables as initialize_moderation
     from .routes.monetization import ensure_tables as initialize_monetization
     from .routes.admin_stores import ensure_tables as initialize_admin_stores
+    from .modules.listings.schema import ensure_stock_freshness_schema
 
     features = (
         ("rate_limits", rate_limits.ensure_tables),
@@ -69,6 +70,7 @@ def initialize_feature_schemas() -> None:
         ("moderation", initialize_moderation),
         ("monetization", initialize_monetization),
         ("admin_stores", initialize_admin_stores),
+        ("listing_stock_freshness", ensure_stock_freshness_schema),
     )
 
     for name, initializer in features:
