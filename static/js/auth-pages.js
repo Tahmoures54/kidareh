@@ -557,6 +557,10 @@
 
       message(errorMessage, true);
 
+      if (currentStep === "phone") {
+        stopWebOtp();
+      }
+
       if (
         currentStep === "phone" &&
         /محاسبه|captcha|پاسخ/i.test(errorMessage)
