@@ -244,7 +244,7 @@
   inset-block-end: 0;
   z-index: 950;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: stretch;
   gap: 2px;
   width: 100%;
@@ -254,7 +254,7 @@
   background: var(--color-surface, #FFFFFF);
   box-shadow: 0 -6px 24px rgba(15, 23, 42, .08);
 }
-.mobile-bottom-nav.home-bottom-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mobile-bottom-nav.home-bottom-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .mobile-nav-item {
   display: flex;
   min-width: 0;

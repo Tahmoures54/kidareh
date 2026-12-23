@@ -98,6 +98,7 @@
 
       <nav class="desktop-nav" aria-label="ناوبری اصلی">
         <a href="/search" {% if request.path.startswith('/search') %}aria-current="page"{% endif %}>جست‌وجوی کالا</a>
+        <a href="/compare" {% if request.path.startswith('/compare') %}aria-current="page"{% endif %}>مقایسه خرید حضوری</a>
         <a href="/stores" {% if request.path.startswith('/stores') or request.path.startswith('/store/') %}aria-current="page"{% endif %}>فروشگاه‌ها</a>
         <a id="headerSellerLink" href="/seller" title="مدیریت فروشگاه آنلاین" aria-label="مدیریت فروشگاه آنلاین"
            {% if request.path.startswith('/seller') %}aria-current="page"{% endif %}>مدیریت فروشگاه</a>
@@ -126,6 +127,7 @@
   {% if request.path == '/' %}
   <nav class="mobile-bottom-nav home-bottom-nav" aria-label="ناوبری پایین">
     <a class="mobile-nav-item" href="/search"><span aria-hidden="true">⌕</span><span>جست‌وجو</span></a>
+    <a class="mobile-nav-item" href="/compare"><span aria-hidden="true">⇄</span><span>مقایسه قیمت</span></a>
     <a class="mobile-nav-item" href="/stores"><span aria-hidden="true">▦</span><span>فروشگاه‌ها</span></a>
     <a class="mobile-nav-item nav-cta" id="mobileSellerLink" href="/seller"><span aria-hidden="true">＋</span><span>مدیریت فروشگاه</span></a>
   </nav>
@@ -139,6 +141,9 @@
     </a>
     <a class="mobile-nav-item" href="/stores" {% if request.path.startswith('/stores') or request.path.startswith('/store/') %}aria-current="page"{% endif %}>
       <span aria-hidden="true">▦</span><span>فروشگاه‌ها</span>
+    </a>
+    <a class="mobile-nav-item" href="/compare" {% if request.path.startswith('/compare') %}aria-current="page"{% endif %}>
+      <span aria-hidden="true">⇄</span><span>مقایسه</span>
     </a>
     <a class="mobile-nav-item nav-cta" id="mobileSellerLink" href="/seller"
        {% if request.path.startswith('/seller') %}aria-current="page"{% endif %}>
