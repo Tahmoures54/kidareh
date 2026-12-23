@@ -103,10 +103,13 @@ def test_initialized_sqlite_schema_can_be_rehearsed_on_postgres(tmp_path):
                 assert "listings" in adapter.table_names()
                 assert {"title", "category", "city"}.issubset(adapter.column_names("listings"))
                 _ensure_listings_fts(adapter)
-                adapter.execute(
-                    "INSERT INTO listings (title, category, city) VALUES (?, ?, ?)",
-                    ("کالای نمونه برای جست‌وجو", "home", "تهران"),
-                )
+                import uuid
+
+                search_marker = f"kidareh_schema_rehearsal_{uuid.uuid4().hex}"
+                inserted = adapter.execute(
+                    "INSERT INTO listings (title, category, city) VALUES (?, ?, ?) RETURNING id",
+                    (search_marker, "home", "تهران"),
+                ).fetchone()
                 matches = adapter.execute(
                     """SELECT id FROM listings
                        WHERE to_tsvector(
@@ -115,9 +118,9 @@ def test_initialized_sqlite_schema_can_be_rehearsed_on_postgres(tmp_path):
                            coalesce(description, '') || ' ' ||
                            coalesce(city, '')
                        ) @@ plainto_tsquery('simple', ?)""",
-                    ("کالای نمونه",),
+                    (search_marker,),
                 ).fetchall()
-                assert len(matches) == 1
+                assert [row["id"] for row in matches] == [inserted["id"]]
         finally:
             target_engine.dispose()
             get_database().dispose()
