@@ -1,10 +1,10 @@
 """SQLite coverage for the independently tracked seller inventory timestamp."""
-from kidareh.core import get_connection
+from test_search_pagination import app_module, setup_test_database
 
 
-def test_stock_freshness_column_is_created_and_backfilled_for_sqlite(app):
-    with app.app_context():
-        with get_connection() as connection:
+def test_stock_freshness_column_is_created_and_backfilled_for_sqlite(monkeypatch, tmp_path):
+    client, owner_id = setup_test_database(monkeypatch, tmp_path, filename="stock-freshness-schema.sqlite3")
+    with app_module.get_connection() as connection:
             columns = {
                 row["name"]
                 for row in connection.execute("PRAGMA table_info(listings)").fetchall()
@@ -14,7 +14,7 @@ def test_stock_freshness_column_is_created_and_backfilled_for_sqlite(app):
                 """SELECT price_updated_at, stock_updated_at
                    FROM listings ORDER BY id LIMIT 1"""
             ).fetchone()
-            if row is not None and row["price_updated_at"]:
+                    if row is not None and row["price_updated_at"]:
                 assert row["stock_updated_at"] == row["price_updated_at"]
             index = connection.execute(
                 "SELECT name FROM sqlite_master WHERE type='index' AND name=?",

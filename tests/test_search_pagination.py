@@ -325,4 +325,42 @@ def test_listing_cards_receive_store_and_freshness_metadata(monkeypatch, tmp_pat
     assert updated.status_code == 200
     updated_item = updated.get_json()["item"]
     assert updated_item["availability_status"] == "in_stock"
-    assert updated_item["price_updated_at"] != old_timestamp
+    assert updated_item["price_updated_at"] == old_timestamp
+    with app_module.get_connection() as connection:
+        timestamps = connection.execute(
+            "SELECT price_updated_at, stock_updated_at FROM listings WHERE id=?",
+            (listing_id,),
+        ).fetchone()
+    assert timestamps["price_updated_at"] == old_timestamp
+    assert timestamps["stock_updated_at"] != old_timestamp
+
+
+
+def test_stock_freshness_schema_is_created_and_backfilled(monkeypatch, tmp_path):
+    client, owner_id = setup_test_database(monkeypatch, tmp_path, filename="stock-freshness.sqlite3")
+    with app_module.get_connection() as connection:
+        columns = {
+            row["name"] for row in connection.execute("PRAGMA table_info(listings)").fetchall()
+        }
+        assert "stock_updated_at" in columns
+        listing = connection.execute(
+            "SELECT id, price_updated_at FROM listings WHERE owner_id=? LIMIT 1",
+            (owner_id,),
+        ).fetchone()
+        assert listing is not None
+        connection.execute(
+            "UPDATE listings SET stock_updated_at='' WHERE id=?", (listing["id"],)
+        )
+    from kidareh.modules.listings.schema import ensure_stock_freshness_schema
+    ensure_stock_freshness_schema()
+    with app_module.get_connection() as connection:
+        refreshed = connection.execute(
+            "SELECT price_updated_at, stock_updated_at FROM listings WHERE id=?",
+            (listing["id"],),
+        ).fetchone()
+        index = connection.execute(
+            "SELECT name FROM sqlite_master WHERE type='index' AND name=?",
+            ("idx_listings_stock_freshness",),
+        ).fetchone()
+    assert refreshed["stock_updated_at"] == refreshed["price_updated_at"]
+    assert index is not None
