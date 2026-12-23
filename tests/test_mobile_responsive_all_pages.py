@@ -86,4 +86,4 @@ def test_homepage_mobile_market_cards_keep_two_columns_despite_global_responsive
     assert ".home-main .listing-grid { grid-template-columns: repeat(2, minmax(0, 1fr));" in css
     assert "@media (max-width: 360px)" in css
     assert ".home-main .listing-grid { grid-template-columns: repeat(2, minmax(0, 1fr));" in css
-    assert ".home-main .home-promo-visual { min-height: 250px;" in css
+    assert ".home-main .home-intro[data-home-carousel] .home-promo-visual { min-height: 250px;" in css
