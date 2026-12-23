@@ -17,6 +17,10 @@ This separation prevents similarly named listings from being silently treated as
 
 - `GET /api/catalog/products?q=&category=&city=&limit=`: search active canonical products and summarize approved offers.
 - `GET /api/catalog/products/{id}/offers?lat=&lon=&radius_km=&sort=`: list approved in-person offers with price, stock confidence, freshness, store address/hours and computed distance.
+- `GET /api/catalog/listings/{listing_id}/match`: show the listing owner's current match and review state.
+- `GET /compare`: buyer-facing catalog search and physical-store comparison page.
+- `GET /admin/catalog`: platform admin screen for canonical product creation and match review.
+- Seller dashboard cards provide a product-match submission workflow.
 - `POST /api/catalog/products`: platform super-admin creates a canonical product.
 - `POST /api/catalog/listings/{listing_id}/match`: listing owner submits a product match for review.
 - `GET /api/admin/catalog/matches`: platform super-admin reviews pending matches.
@@ -27,8 +31,8 @@ This separation prevents similarly named listings from being silently treated as
 Offer sorting is explicit and reproducible:
 - `price`: lowest price first.
 - `distance`: nearest store first (when coordinates are supplied).
-- `freshness`: newest seller price confirmation first.
-- `recommended`: confirmed stock, freshness, distance and then price.
+- `freshness`: exact newest seller price confirmation first.
+- `recommended`: confirmed stock, freshness age, distance and then price.
 
 Price freshness is reported as `fresh` (up to 24 hours), `recent` (up to 7 days), `stale` (older) or `unknown`. It is not presented as proof that the item is still physically available. Seller-entered availability is still a claim; a future verification workflow should add check-in events and penalties for repeatedly inaccurate stock.
 
