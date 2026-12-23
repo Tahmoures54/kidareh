@@ -409,7 +409,7 @@ def test_homepage_uses_seller_focused_hero_and_image_promo_carousel(monkeypatch,
     assert "min-width: 32px;" in mobile_css
     assert ".home-intro[data-home-carousel] .home-promo-link" in mobile_css
     assert "min-height: 48px;" in mobile_css
-    assert "v=20261203-home-empty-market" in html
+    assert "v=20261223-compact-hero" in html
     assert 'prefers-reduced-motion: reduce' in script
     assert 'dot.addEventListener("click"' in script
 
