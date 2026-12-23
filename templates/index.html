@@ -3,7 +3,7 @@
 {% block title %}ببین کی داره؟ حضوری بگیر!{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}?v=20261223-compact-hero">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}?v=20261223-market-first">
 {% endblock %}
 
 {% block header_brand_extra %}
@@ -19,8 +19,8 @@
     <div class="home-location-copy">
       <span class="home-location-icon" aria-hidden="true">⌖</span>
       <div>
-        <strong>فروشگاه داری؟ همین الان آنلاینش کن</strong>
-        <small>کالاهای نزدیکت را همین حالا ببین و حضوری بخر.</small>
+        <strong>از کدام شهر خرید می‌کنی؟</strong>
+        <small>کالاها و خدمات فروشگاه‌های نزدیکت را پیدا کن.</small>
       </div>
     </div>
     <div class="home-location-controls">
@@ -40,6 +40,20 @@
     </div>
   </div>
 </section>
+
+<div class="home-search-wrap">  <form class="home-product-search" action="/search" method="get" role="search" aria-label="جست‌وجوی کالاهای بازار">
+    <span class="home-product-search-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" focusable="false">
+        <circle cx="10.8" cy="10.8" r="6.8"></circle>
+        <path d="m16 16 5 5"></path>
+      </svg>
+    </span>
+    <label class="sr-only" for="homeProductQuery">نام کالا یا خدمت</label>
+    <input id="homeProductQuery" name="q" type="search"
+           placeholder="دنبال چه کالا یا خدمتی می‌گردی؟" autocomplete="off">
+    <button type="submit">جست‌وجو</button>
+  </form>
+</div>
 
 <section class="home-intro" data-home-carousel aria-label="معرفی کی‌داره">
   <div class="home-promo-visual" id="homePromoVisual" role="region"
@@ -111,26 +125,14 @@
   </div>
   <div class="home-intro-copy">
     <div class="home-intro-actions">
-      <a class="button button-primary" href="/seller">فروشگاهم رو آنلاین می‌کنم <span aria-hidden="true">←</span></a>
-      <a class="button home-intro-secondary" href="/stores">دیدن فروشگاه‌های شهر</a>
+      <a class="button button-primary" href="/stores">دیدن فروشگاه‌های شهر <span aria-hidden="true">←</span></a>
+      <a class="button home-intro-secondary" href="/seller">ثبت فروشگاه</a>
     </div>
   </div>
 </section>
 
 
-<div class="home-search-wrap">  <form class="home-product-search" action="/search" method="get" role="search" aria-label="جست‌وجوی کالاهای بازار">
-    <span class="home-product-search-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" focusable="false">
-        <circle cx="10.8" cy="10.8" r="6.8"></circle>
-        <path d="m16 16 5 5"></path>
-      </svg>
-    </span>
-    <label class="sr-only" for="homeProductQuery">نام کالا یا خدمت</label>
-    <input id="homeProductQuery" name="q" type="search"
-           placeholder="دنبال چه کالا یا خدمتی می‌گردی؟" autocomplete="off">
-    <button type="submit">جست‌وجو</button>
-  </form>
-</div>
+
 
 
 
@@ -207,6 +209,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/app.js') }}?v=20261223-compact-hero" defer></script>
-<script src="{{ url_for('static', filename='js/home.js') }}?v=20261223-compact-hero" defer></script>
+<script src="{{ url_for('static', filename='js/app.js') }}?v=20261223-market-first" defer></script>
+<script src="{{ url_for('static', filename='js/home.js') }}?v=20261223-market-first" defer></script>
 {% endblock %}

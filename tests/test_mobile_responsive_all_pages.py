@@ -66,3 +66,24 @@ def test_mobile_admin_dashboard_targets_its_rendered_table_wrapper():
     assert 'class="table-wrap"' in communications
     assert ".table-wrap{max-width:100%;overflow-x:auto" in css
     assert ".table-wrap table{min-width:620px}" in css
+
+
+
+def test_homepage_places_market_search_before_promotional_hero():
+    template = Path("templates/index.html").read_text(encoding="utf-8")
+    location = template.index('class="home-location-bar"')
+    search = template.index('class="home-search-wrap"')
+    hero = template.index('class="home-intro"')
+    categories = template.index('class="home-category-section"')
+    listings = template.index('class="listings-section"')
+    assert location < search < hero < categories < listings
+    assert "از کدام شهر خرید می‌کنی؟" in template
+    assert 'href="/stores">دیدن فروشگاه‌های شهر' in template
+
+
+def test_homepage_mobile_market_cards_keep_two_columns_despite_global_responsive_rules():
+    css = Path("static/css/responsive-all-pages.css").read_text(encoding="utf-8")
+    assert ".home-main .listing-grid { grid-template-columns: repeat(2, minmax(0, 1fr));" in css
+    assert "@media (max-width: 360px)" in css
+    assert ".home-main .listing-grid { grid-template-columns: repeat(2, minmax(0, 1fr));" in css
+    assert ".home-main .home-promo-visual { min-height: 250px;" in css
