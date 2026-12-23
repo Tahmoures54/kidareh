@@ -343,20 +343,25 @@ def test_stock_freshness_schema_is_created_and_backfilled(monkeypatch, tmp_path)
             row["name"] for row in connection.execute("PRAGMA table_info(listings)").fetchall()
         }
         assert "stock_updated_at" in columns
-        listing = connection.execute(
-            "SELECT id, price_updated_at FROM listings WHERE owner_id=? LIMIT 1",
-            (owner_id,),
+        store = connection.execute(
+            "SELECT id FROM stores WHERE owner_id=? LIMIT 1", (owner_id,)
         ).fetchone()
-        assert listing is not None
+        assert store is not None
+        old_price_timestamp = "2021-01-01T00:00:00+00:00"
+        listing_id = connection.execute(
+            """INSERT INTO listings(title,category,city,price,owner_id,store_id,price_updated_at)
+               VALUES(?,?,?,?,?,?,?) RETURNING id""",
+            ("کالای تست موجودی", "home", "تبریز", 1000, owner_id, store["id"], old_price_timestamp),
+        ).fetchone()["id"]
         connection.execute(
-            "UPDATE listings SET stock_updated_at='' WHERE id=?", (listing["id"],)
+            "UPDATE listings SET stock_updated_at='' WHERE id=?", (listing_id,)
         )
     from kidareh.modules.listings.schema import ensure_stock_freshness_schema
     ensure_stock_freshness_schema()
     with app_module.get_connection() as connection:
         refreshed = connection.execute(
             "SELECT price_updated_at, stock_updated_at FROM listings WHERE id=?",
-            (listing["id"],),
+            (listing_id,),
         ).fetchone()
         index = connection.execute(
             "SELECT name FROM sqlite_master WHERE type='index' AND name=?",
