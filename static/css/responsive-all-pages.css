@@ -220,9 +220,6 @@ dialog{width:min(100% - 20px,620px);max-width:calc(100vw - 20px);max-height:calc
   .home-main .listing-body h3 { font-size: .82rem; }
   .home-main .listing-card-actions { align-items: stretch; flex-direction: column; gap: .25rem; }
 }
-@media (max-width: 420px) {
-  .home-main .home-intro[data-home-carousel] .home-promo-visual { min-height: 265px; }
-}
 @media (max-width: 360px) {
   .home-main .listing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
   .home-main .listing-body { padding: .55rem .5rem .4rem; }
