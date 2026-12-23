@@ -651,9 +651,8 @@ def manage_listing(listing_id: int):
             if availability_status not in {"in_stock", "out_of_stock", "ask"}:
                 return jsonify({"error": "invalid_availability_status", "message": "وضعیت موجودی معتبر نیست."}), 400
             price_changed = "price" in payload and str(payload.get("price")) != str(row["price"])
-            availability_changed = (
-                "availability_status" in payload
-                and availability_status != (row["availability_status"] if "availability_status" in row.keys() else "ask")
+            availability_changed = availability_status != (
+                row["availability_status"] if "availability_status" in row.keys() else "ask"
             )
             now_iso = datetime.now(timezone.utc).isoformat()
             price_updated_at = now_iso if price_changed else (row["price_updated_at"] if "price_updated_at" in row.keys() else "")
