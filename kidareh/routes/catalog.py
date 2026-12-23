@@ -222,7 +222,7 @@ def list_product_offers(product_id):
             return jsonify({"error": "catalog_product_not_found"}), 404
         rows = db.execute(
             f"""SELECT l.id AS listing_id,l.title,l.price,l.city,l.description,
-                       l.availability_status,l.price_updated_at,l.stock_quantity,
+                       l.availability_status,l.price_updated_at,l.stock_updated_at,l.stock_quantity,
                        l.latitude AS listing_latitude,l.longitude AS listing_longitude,
                        s.id AS store_id,s.name AS store_name,s.address,s.hours,
                        s.latitude AS store_latitude,s.longitude AS store_longitude,

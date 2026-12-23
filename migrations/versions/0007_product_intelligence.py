@@ -24,7 +24,7 @@ def upgrade() -> None:
     )
     op.execute(
         """UPDATE listings
-           SET stock_updated_at = COALESCE(NULLIF(price_updated_at, ''), CURRENT_TIMESTAMP)
+           SET stock_updated_at = COALESCE(NULLIF(price_updated_at, ''), CURRENT_TIMESTAMP::text)
            WHERE stock_updated_at = ''"""
     )
     op.create_index(
