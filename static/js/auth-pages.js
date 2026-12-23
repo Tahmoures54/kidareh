@@ -54,6 +54,8 @@
   let busy = false;
   let currentStep = isRegister ? "role" : "phone";
   let otpAbortController = null;
+  let pendingOtpCode = "";
+  let autoSubmitPending = false;
   let resendTimer = null;
 
   const digits = (value) =>
@@ -205,9 +207,32 @@
   function stopWebOtp() {
     otpAbortController?.abort();
     otpAbortController = null;
+    pendingOtpCode = "";
+  }
+
+  function submitOtpWhenReady() {
+    const otpInput = form.elements.otp;
+    if (currentStep !== "code" || !otpInput || otpInput.value.length !== 6) return;
+    if (busy) {
+      autoSubmitPending = true;
+      return;
+    }
+    autoSubmitPending = false;
+    form.requestSubmit();
+  }
+
+  function applyPendingOtp() {
+    if (!pendingOtpCode || currentStep !== "code") return;
+    const otpInput = form.elements.otp;
+    if (!otpInput) return;
+    otpInput.value = pendingOtpCode;
+    pendingOtpCode = "";
+    otpInput.dispatchEvent(new Event("input", { bubbles: true }));
+    submitOtpWhenReady();
   }
 
   function startWebOtp() {
+    if (otpAbortController) return;
     if (
       !window.isSecureContext ||
       !("OTPCredential" in window) ||
@@ -216,7 +241,8 @@
       return;
     }
 
-    stopWebOtp();
+    // Start listening before requesting the SMS. WebOTP cannot retrieve an
+    // SMS that arrived before navigator.credentials.get() was called.
     otpAbortController = new AbortController();
 
     navigator.credentials
@@ -225,19 +251,14 @@
         signal: otpAbortController.signal,
       })
       .then((credential) => {
-        if (!credential?.code || currentStep !== "code") return;
-
-        const otpInput = form.elements.otp;
-        if (!otpInput) return;
-
-        otpInput.value = digits(credential.code).slice(0, 6);
-
-        if (otpInput.value.length === 6) {
-          form.requestSubmit();
-        }
+        if (!credential?.code) return;
+        const code = digits(credential.code).replace(/\\D/g, "").slice(0, 6);
+        if (code.length !== 6) return;
+        pendingOtpCode = code;
+        applyPendingOtp();
       })
       .catch(() => {
-        // Manual OTP entry remains available.
+        // Unsupported browsers, denied prompts and timeouts retain manual entry.
       });
   }
 
@@ -411,6 +432,11 @@
           form.elements.captcha?.value
         ).trim();
 
+        // Arm WebOTP synchronously in the submit gesture, before the server
+        // sends the SMS. Starting it after this request is too late on fast
+        // delivery networks and causes the one-time code to be missed.
+        startWebOtp();
+
         const data = await api("request-otp", {
           phone,
           captcha_answer: captcha,
@@ -427,6 +453,7 @@
         }
 
         showStep("code");
+        applyPendingOtp();
         message(data.message || "کد تأیید ارسال شد.");
         return;
       }
@@ -547,6 +574,11 @@
         button.disabled = false;
         button.textContent = originalLabels[index];
       });
+
+      if (autoSubmitPending) {
+        autoSubmitPending = false;
+        window.setTimeout(submitOtpWhenReady, 0);
+      }
     }
   });
 
