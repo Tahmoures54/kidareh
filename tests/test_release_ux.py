@@ -165,7 +165,7 @@ def test_shared_shell_stylesheet_owns_full_width_footer_and_mobile_navigation(cl
     assert "width: 100% !important;" in css
     assert "linear-gradient(100deg, var(--kidareh-turquoise-dark), var(--kidareh-turquoise))" in css
     assert ".mobile-bottom-nav {\n  position: fixed;" in css
-    assert "grid-template-columns: repeat(5, minmax(0, 1fr));" in css
+    assert "grid-template-columns: repeat(6, minmax(0, 1fr));" in css
     assert "@media (min-width: 900px) {\n  .mobile-bottom-nav { display: none !important; }" in css
 
     assert 'class="site-header"' in home
@@ -534,7 +534,7 @@ def test_guest_can_browse_catalog_but_private_pages_require_registration(client,
                 "SELECT id FROM stores ORDER BY id LIMIT 1"
             ).fetchone()
 
-    public_paths = ["/", "/search", "/stores"]
+    public_paths = ["/", "/search", "/stores", "/compare"]
     if listing_row is not None:
         public_paths.append(f"/product/{listing_row['id']}")
     if store_row is not None:
@@ -560,6 +560,7 @@ def test_guest_can_browse_catalog_but_private_pages_require_registration(client,
 def test_admin_pages_are_not_public(client, app):
     assert client.get("/admin").status_code == 302
     assert client.get("/admin/reports").status_code == 302
+    assert client.get("/admin/catalog").status_code == 302
 
     with app.app_context():
         with get_connection() as connection:
@@ -574,6 +575,7 @@ def test_admin_pages_are_not_public(client, app):
         session["user_id"] = user_id
     assert client.get("/admin").status_code == 403
     assert client.get("/admin/reports").status_code == 403
+    assert client.get("/admin/catalog").status_code == 403
 
 
 def test_auth_pages_preserve_requested_seller_destination():
@@ -598,7 +600,7 @@ def test_home_navigation_omits_redundant_home_links_but_inner_pages_keep_home(cl
     assert 'href="/" aria-current="page"' not in mobile_nav
     assert 'href="/search"' in desktop_nav and 'href="/stores"' in desktop_nav
     assert 'href="/search"' in mobile_nav and 'href="/stores"' in mobile_nav
-    assert 'repeat(3, minmax(0, 1fr))' in read("static/css/site-shell.css")
+    assert 'repeat(4, minmax(0, 1fr))' in read("static/css/site-shell.css")
     assert 'href="/"' in stores
 
 
