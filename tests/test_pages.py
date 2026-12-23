@@ -266,7 +266,7 @@ def test_homepage_city_privacy_and_compact_category_controls(monkeypatch, tmp_pa
     assert 'id="marketCityCombobox"' in html
     assert 'id="findMyLocationButton"' in html
     assert html.index('class="home-location-bar"') < html.index('class="home-intro"')
-    assert "بازار شهر خودت را پیدا کن" in html
+    assert "فروشگاه داری؟ همین الان آنلاینش کن" in html
     assert "قبل از خرید اینترنتی، ببین کالای موردنظرت توی فروشگاه‌های شهر خودت پیدا می‌شه یا نه." in html
     assert 'href="/seller">فروشگاهم رو آنلاین می‌کنم' in html
     assert 'id="citySelect"' in html
