@@ -1070,49 +1070,9 @@
   }
 }
 
-/* Compact hero on small screens: one static message, no rotation, no decorative layer.
-   Slides 2 and 3 stay in the DOM for wide screens; the JS keeps the rotation off here. */
+/* Small screens: no hero slider at all. The search, categories and listings come first. */
 @media (max-width: 760px) {
   .home-intro[data-home-carousel] .home-promo-visual {
-    min-height: 0;
-    height: auto;
-    border-radius: 16px;
-  }
-  .home-intro[data-home-carousel] .home-motion-scene,
-  .home-intro[data-home-carousel] .home-promo-controls,
-  .home-intro[data-home-carousel] .home-promo-caption {
     display: none;
-  }
-  .home-intro[data-home-carousel] .home-promo-slides {
-    position: relative;
-    inset: auto;
-    overflow: visible;
-  }
-  .home-intro[data-home-carousel] .home-promo-slide:nth-child(n+2) {
-    display: none;
-  }
-  .home-intro[data-home-carousel] .home-promo-slide:first-child {
-    position: relative;
-    top: auto;
-    left: auto;
-    inset: auto;
-    width: auto;
-    max-height: none;
-    overflow: visible;
-    margin: 0;
-    padding: 1.05rem 1.05rem 1.1rem;
-    transform: none;
-    transition: none;
-  }
-  .home-intro[data-home-carousel] .home-promo-slide:first-child h2 {
-    margin: .55rem 0 .45rem;
-    font-size: clamp(1.2rem, 5.6vw, 1.4rem);
-  }
-  .home-intro[data-home-carousel] .home-promo-slide:first-child p {
-    font-size: .88rem;
-    line-height: 1.75;
-  }
-  .home-intro[data-home-carousel] .home-promo-slide:first-child .home-promo-link {
-    margin-top: .75rem;
   }
 }

@@ -15,8 +15,6 @@
   if (slides.length < 2 || dots.length !== slides.length) return;
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  // On small screens the hero shows one static message: no rotation, no swipe between hidden slides.
-  const compactMedia = window.matchMedia("(max-width: 760px)");
   const CYCLE_MS = 5200;
   const EXIT_MS = 780;
   let active = Math.max(0, slides.findIndex((slide) => slide.classList.contains("is-active")));
@@ -74,7 +72,6 @@
 
   function shouldRun() {
     return !reduceMotion.matches
-      && !compactMedia.matches
       && !manuallyPaused
       && !focusStopped
       && !pointerPaused
@@ -88,7 +85,6 @@
   }
 
   function navigate(next) {
-    if (compactMedia.matches) return;
     show(next);
     start();
   }
@@ -153,12 +149,6 @@
 
   document.addEventListener("visibilitychange", start);
   reduceMotion.addEventListener?.("change", () => {
-    renderPauseButton();
-    start();
-  });
-  compactMedia.addEventListener?.("change", () => {
-    // Coming from a wide layout, land on the first message the compact view shows.
-    if (compactMedia.matches) show(0);
     renderPauseButton();
     start();
   });
