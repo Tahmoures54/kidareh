@@ -73,9 +73,9 @@
     return '<article class="page-listing-card"><a class="page-listing-art" href="/product/'+item.id+'" aria-label="'+escapeHTML(item.title)+'">'+art+paidTag+'</a><div class="page-listing-body"><div class="page-listing-meta"><span>'+escapeHTML(item.city)+'</span><span>·</span><span>'+escapeHTML(item.category_name||item.category_name||categoryNames[item.category]||"کالا")+'</span></div>'+availabilityHTML(item)+'<h3>'+escapeHTML(item.title)+'</h3><p>'+escapeHTML(item.description||"برای اطلاعات بیشتر، جزئیات کالا را ببین.")+'</p><div class="page-listing-footer"><strong>'+price+'</strong><a href="/product/'+item.id+'">جزئیات ←</a>'+(item.latitude!=null&&item.longitude!=null?'<a class="nav-btn nav-btn-compact" target="_blank" rel="noopener noreferrer" href="https://nshn.ir?destination='+encodeURIComponent(item.latitude)+','+encodeURIComponent(item.longitude)+'&vehicle=d" title="مسیریابی با نشان">مسیریابی</a>':'')+'<button type="button" data-save="'+item.id+'">♡ ذخیره</button><button class="button button-outline share-button" type="button" data-share-url="/product/'+item.id+'" data-share-title="کالای '+escapeHTML(item.title)+'" aria-label="اشتراک‌گذاری کالا" title="اشتراک‌گذاری کالا">↗</button><button type="button" class="story-share-button" data-story-card data-story-title="'+escapeHTML(item.title)+'" data-story-price="'+escapeHTML(price)+'" data-story-city="'+escapeHTML(item.city||"")+'" data-story-image="'+escapeHTML(item.image_path||"")+'" data-story-url="/product/'+item.id+'">پوستر استوری</button><button type="button" data-report-listing="'+item.id+'">گزارش</button></div></div></article>';
   }
   function storeCard(store){
-    const badge = store.blue_tick_active ? '<span class="store-paid-badge" title="نشان تبلیغاتی زمان‌دار؛ نه تأیید هویت">✓ تیک آبی</span>' : '';
+    const badge = store.blue_tick_active ? '<span class="store-paid-badge" title="جایگاه تبلیغاتی زمان‌دار؛ این نشان به معنی تأیید هویت فروشگاه نیست">ویژه</span>' : '';
     const distance = store.distance_km != null ? '<span class="store-distance">⌖ '+fmt.format(store.distance_km)+' کیلومتر فاصله</span>' : '';
-    return '<article class="page-store-card"><a class="page-store-card-link" href="/store/'+store.id+'"><span class="page-store-mark">⌂</span><span class="page-store-copy"><strong>'+escapeHTML(store.name)+' '+badge+'</strong><small>'+escapeHTML(store.city)+' · '+fmt.format(store.product_count||0)+' کالا · '+fmt.format(store.follower_count||0)+' دنبال‌کننده</small>'+distance+'<p>'+escapeHTML(store.description||"برای دیدن محصولات این فروشگاه وارد صفحه فروشگاه شو.")+'</p></span></a><button class="share-button" type="button" data-share-url="/store/'+store.id+'" data-share-title="فروشگاه '+escapeHTML(store.name)+'" aria-label="اشتراک‌گذاری فروشگاه" title="اشتراک‌گذاری فروشگاه">↗ معرفی فروشگاه</button></article>';
+    return '<article class="page-store-card"><a class="page-store-card-link" href="/store/'+store.id+'"><span class="page-store-mark" aria-hidden="true">🏬</span><span class="page-store-copy"><strong>'+escapeHTML(store.name)+' '+badge+'</strong><small>'+escapeHTML(store.city)+'</small><span class="store-card-stats"><span>'+fmt.format(store.product_count||0)+' کالا</span><span>'+fmt.format(store.follower_count||0)+' دنبال‌کننده</span></span>'+distance+'<p>'+escapeHTML(store.description||"برای دیدن کالاها و اطلاعات بیشتر، ویترین این فروشگاه را باز کن.")+'</p><span class="store-card-cta">مشاهده ویترین و کالاها ←</span></span></a><button class="share-button" type="button" data-share-url="/store/'+store.id+'" data-share-title="فروشگاه '+escapeHTML(store.name)+'" aria-label="اشتراک‌گذاری فروشگاه" title="اشتراک‌گذاری فروشگاه">↗ اشتراک‌گذاری</button></article>';
   }
   async function loadListings(container, params={}, options={}) {
     const target=document.querySelector(container); if(!target)return;
@@ -172,13 +172,15 @@
     const append=Boolean(options.append);
     const stateKey=container+"|stores";
     window.__kidarehPageState=window.__kidarehPageState||{};
-    const state=window.__kidarehPageState[stateKey]||{items:[],cursor:null,cursorDistance:null,hasMore:false};
+    const state=window.__kidarehPageState[stateKey]||{items:[],cursor:null,cursorDistance:null,hasMore:false,requestId:0};
+    window.__kidarehPageState[stateKey]=state;
+    const requestId = append ? state.requestId : (state.requestId = (state.requestId || 0) + 1);
     if(!append){ state.items=[]; state.cursor=null; state.cursorDistance=null; state.hasMore=false; target.innerHTML='<div class="loading-card">در حال دریافت فروشگاه‌ها…</div>'; }
     try {
       const qs=new URLSearchParams();
       if(query) qs.set("q",query);
       if(city) qs.set("city",city);
-      qs.set("limit","50");
+      qs.set("limit","24");
       if(coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lon)) {
         qs.set("lat", String(coords.lat));
         qs.set("lon", String(coords.lon));
@@ -189,6 +191,7 @@
         }
       } else if(append && state.cursor) qs.set("before_id", String(state.cursor));
       const data=await api("/api/stores?"+qs.toString());
+      if (requestId !== state.requestId) return;
       const items=data.items||[];
       state.items=append?state.items.concat(items):items;
       state.hasMore=Boolean(data.has_more);
@@ -206,7 +209,7 @@
         nearbyStatus.textContent="مرتب‌شده از نزدیک‌ترین فروشگاه · شعاع "+fmt.format(data.radius_km||radius)+" کیلومتر";
         if(data.results_limited) nearbyStatus.textContent+=" · نتایج پرتراکم محدود شده‌اند؛ شعاع را کمتر کنید تا نزدیک‌ترین گزینه‌ها دقیق‌تر بررسی شوند.";
       } else if(nearbyStatus && !coords) nearbyStatus.textContent="با اجازهٔ شما، فروشگاه‌ها بر اساس فاصله مرتب می‌شوند.";
-    }catch(e){if(!append) target.innerHTML='<div class="empty-page-state">'+escapeHTML(e.message)+'</div>';}
+    }catch(e){if(!append && requestId === state.requestId) target.innerHTML='<div class="empty-page-state">'+escapeHTML(e.message)+'</div>';}
   }
   async function initStores(){
     const target=document.querySelector("#pageStores");

@@ -499,6 +499,58 @@
         transition-duration: .01ms !important;
     }
 }
+
+/* Discovery-first refinements */
+.stores-hero { padding: clamp(22px, 3.2vw, 36px); margin-bottom: 18px; border-radius: 24px; }
+.stores-hero h1 { margin-bottom: 8px; font-size: clamp(25px, 3.5vw, 36px); line-height: 1.5; }
+.stores-hero-description { font-size: 14px; line-height: 1.9; }
+.stores-eyebrow { margin-bottom: 11px; padding: 6px 11px; }
+.stores-search-panel { margin: 0 0 28px; padding: 20px; }
+.stores-search-form { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(180px, .8fr) auto; align-items: end; }
+.stores-search-input-wrap { display: block; }
+.stores-field-label { display: block; margin: 0 0 7px; color: #536f74; font-size: 12px; font-weight: 800; }
+.stores-search-input-wrap svg { top: calc(50% + 10px); }
+.stores-search-input { background: #fff; }
+.stores-search-button { min-width: 108px; }
+.stores-nearby-tools { padding-top: 12px; border-top: 1px solid #edf3f2; }
+.stores-results-heading { margin-bottom: 15px; }
+.stores-page .page-store-grid { gap: 15px; }
+.stores-page .page-store-grid > article.page-store-card { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 17px; }
+.stores-page .page-store-card-link { align-items: flex-start; gap: 12px; text-decoration: none; }
+.stores-page .page-store-mark { width: 48px; height: 48px; flex-basis: 48px; border-radius: 14px; font-size: 23px; }
+.stores-page .page-store-copy strong { font-size: 15px; line-height: 1.7; }
+.stores-page .page-store-copy small { margin: 3px 0 8px; font-size: 12px; }
+.stores-page .page-store-copy p { margin-top: 7px; font-size: 12px; line-height: 1.8; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.stores-page .store-card-stats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.stores-page .store-card-stats span { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 8px; background: #f0f8f6; color: #426d69; font-size: 11px; font-weight: 800; }
+.stores-page .store-card-cta { display: inline-block; margin-top: 9px; color: #087f8c; font-size: 12px; font-weight: 900; }
+.stores-page .store-paid-badge { display: inline-flex; margin-inline-start: 5px; padding: 2px 7px; border-radius: 6px; background: #fff4d8; color: #8a5a00; font-size: 10px; vertical-align: middle; }
+.stores-page .page-store-card > .share-button { align-self: flex-start; min-height: 40px; }
+@media (max-width: 900px) {
+  .stores-search-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .stores-search-button { grid-column: 1 / -1; width: 100%; }
+}
+@media (max-width: 600px) {
+  .stores-hero { padding: 20px 17px 22px; margin-bottom: 14px; border-radius: 19px; }
+  .stores-hero h1 { font-size: 24px; line-height: 1.6; }
+  .stores-hero-description { font-size: 13px; }
+  .stores-search-panel { padding: 14px; margin-bottom: 22px; }
+  .stores-search-form { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+  .stores-field-label { margin-bottom: 5px; }
+  .stores-search-input-wrap svg { top: calc(50% + 9px); }
+  .stores-nearby-tools { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 8px; }
+  #storeNearbyStatus { grid-column: 1 / -1; }
+  .stores-page .page-store-grid { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .stores-page .page-store-grid > article.page-store-card { padding: 14px; border-radius: 16px; }
+}
+@media (prefers-color-scheme: dark) {
+  .stores-field-label { color: #b6d2d0; }
+  .stores-search-input { background: #17243a; }
+  .stores-nearby-tools { border-color: #334155; }
+  .stores-page .store-card-stats span { background: #173a3b; color: #b6e4dc; }
+  .stores-page .store-card-cta { color: #67e8f9; }
+}
+
 </style>
 {% endblock %}
 
@@ -510,16 +562,13 @@
         <div class="stores-hero-inner">
             <div class="stores-eyebrow">
                 <span class="stores-eyebrow-dot" aria-hidden="true"></span>
-                کسب‌وکارهای محلی، آنلاین در کی‌داره
+                خرید حضوری از فروشگاه‌های واقعی
             </div>
             <h1 id="storesPageTitle">
-                فروشگاه‌ها را کشف کن،
-                <br>
-                <span>انتخاب با توست.</span>
+                فروشگاه مناسب خریدت را <span>پیدا کن.</span>
             </h1>
             <p class="stores-hero-description">
-                فروشگاه‌های اطرافت را پیدا کن، محصولاتشان را ببین و مقایسه کن؛
-                با کسب‌وکارهای محلی آشنا شو و برای خرید حضوری آگاهانه‌تر تصمیم بگیر.
+                فروشگاه‌های شهر را جست‌وجو کن، کالاهایشان را ببین و برای خرید حضوری تصمیم بگیر.
             </p>
         </div>
     </section>
@@ -541,8 +590,8 @@
                 </svg>
             </div>
             <div>
-                <h2 id="storesSearchTitle">دنبال چه فروشگاهی هستی؟</h2>
-                <p>نام فروشگاه یا شهر را وارد کن.</p>
+                <h2 id="storesSearchTitle">جست‌وجوی فروشگاه</h2>
+                <p>نام فروشگاه را بنویس یا شهر را انتخاب کن؛ برای دیدن نزدیک‌ترین‌ها هم می‌توانی موقعیتت را بدهی.</p>
             </div>
         </div>
 
@@ -554,6 +603,7 @@
         #}
         <form id="storeSearchForm" class="stores-search-form" role="search" action="/stores" method="get">
             <label class="stores-search-input-wrap" for="storeQuery">
+                <span class="stores-field-label">نام یا موضوع فروشگاه</span>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="10.8" cy="10.8" r="6.8"></circle>
                     <path d="m16 16 4.2 4.2"></path>
@@ -563,13 +613,14 @@
                     class="stores-search-input"
                     type="search"
                     name="q"
-                    placeholder="مثلاً: پوشاک، لوازم خانگی، تهران..."
+                    placeholder="مثلاً فروشگاه فرش پازریک"
                     autocomplete="off"
                     aria-label="جست‌وجوی فروشگاه بر اساس نام یا شهر"
                     value="{{ query|default('', true) }}"
                 >
             </label>
             <label class="stores-search-input-wrap" for="storeCity">
+                <span class="stores-field-label">شهر</span>
                 {#
                   `data-iran-location` activates the city autocomplete from
                   `location-picker.js`, which feeds the shared
@@ -583,7 +634,7 @@
                     type="text"
                     name="city"
                     maxlength="60"
-                    placeholder="شهر موردنظر؛ مثلاً تهران"
+                    placeholder="مثلاً تهران"
                     autocomplete="off"
                     aria-label="فیلتر شهر فروشگاه"
                     list="iranCityOptions"
@@ -595,7 +646,7 @@
                     <circle cx="10.8" cy="10.8" r="6.8"></circle>
                     <path d="m16 16 4.2 4.2"></path>
                 </svg>
-                جست‌وجوی فروشگاه
+                جست‌وجو
             </button>
         </form>
         <div class="stores-nearby-tools">
@@ -612,18 +663,13 @@
         </div>
     </section>
 
-    <section id="storeAdBanner" class="store-ad-banner" aria-label="بنرهای تبلیغاتی فروشگاه‌ها" hidden>
-        <div id="storeAdBannerFrame" class="store-ad-banner-frame" aria-live="off"></div>
-        <div id="storeAdBannerDots" class="store-ad-dots" aria-label="انتخاب بنر"></div>
-    </section>
-
     <section class="stores-results" aria-labelledby="storesResultsTitle">
         <div class="stores-results-heading">
             <div class="stores-results-title">
                 <span class="stores-results-marker" aria-hidden="true"></span>
                 <div>
-                    <h2 id="storesResultsTitle">فروشگاه‌های شهر</h2>
-                    <p>فروشگاه‌ها را ببین و محصولاتشان را کشف کن.</p>
+                    <h2 id="storesResultsTitle">فروشگاه‌های قابل مشاهده</h2>
+                    <p>برای دیدن کالاها و اطلاعات هر فروشگاه، ویترین آن را باز کن.</p>
                 </div>
             </div>
             {#
@@ -652,6 +698,11 @@
         <div id="pageStores" class="page-store-grid" aria-busy="true">
             <div class="loading-card">در حال بارگذاری فروشگاه‌های شهر...</div>
         </div>
+    </section>
+
+    <section id="storeAdBanner" class="store-ad-banner" aria-label="فروشگاه‌های دارای جایگاه تبلیغاتی" hidden>
+        <div id="storeAdBannerFrame" class="store-ad-banner-frame" aria-live="off"></div>
+        <div id="storeAdBannerDots" class="store-ad-dots" aria-label="انتخاب بنر"></div>
     </section>
 
 </div>
