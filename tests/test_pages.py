@@ -266,7 +266,7 @@ def test_homepage_city_privacy_and_compact_category_controls(monkeypatch, tmp_pa
     assert 'id="marketCityCombobox"' in html
     assert 'id="findMyLocationButton"' in html
     assert html.index('class="home-location-bar"') < html.index('class="home-intro"')
-    assert "فروشگاه داری؟ همین الان آنلاینش کن" in html
+    assert "از کدام شهر خرید می‌کنی؟" in html
     assert "قبل از خرید اینترنتی، ببین کالای موردنظرت توی فروشگاه‌های شهر خودت پیدا می‌شه یا نه." in html
     assert 'href="/seller">فروشگاهم رو آنلاین می‌کنم' in html
     assert 'id="citySelect"' in html
@@ -409,7 +409,7 @@ def test_homepage_uses_seller_focused_hero_and_image_promo_carousel(monkeypatch,
     assert "min-width: 32px;" in mobile_css
     assert ".home-intro[data-home-carousel] .home-promo-link" in mobile_css
     assert "min-height: 48px;" in mobile_css
-    assert "v=20261223-compact-hero" in html
+    assert "v=20261223-market-first" in html
     assert 'prefers-reduced-motion: reduce' in script
     assert 'dot.addEventListener("click"' in script
 
