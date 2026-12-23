@@ -70,6 +70,11 @@ def test_catalog_match_requires_review_before_public_offer(tmp_path, monkeypatch
 
     client = app.test_client()
     _login(client, seller)
+    # A curated product must be discoverable before any seller has matched an offer.
+    catalog_before = client.get("/api/catalog/products?q=گوشی نمونه").get_json()
+    assert len(catalog_before["items"]) == 1
+    assert catalog_before["items"][0]["offer_count"] == 0
+
     submitted = client.post(
         f"/api/catalog/listings/{listing}/match",
         json={"product_id": product},

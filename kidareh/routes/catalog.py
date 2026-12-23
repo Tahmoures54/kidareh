@@ -135,6 +135,7 @@ def search_catalog_products():
         where.append("""EXISTS (
             SELECT 1 FROM listing_product_matches m
             JOIN listings l ON l.id=m.listing_id
+            JOIN stores city_store ON city_store.id=l.store_id AND city_store.in_person=1
             WHERE m.product_id=p.id AND m.status='approved' AND l.city=?
         )""")
         params.append(city)
@@ -143,9 +144,10 @@ def search_catalog_products():
         rows = db.execute(
             f"""SELECT p.id,p.canonical_name,p.brand,p.model,p.variant,p.category,
                        p.description,p.attributes_json,
-                       COUNT(l.id) AS offer_count,
-                       MIN(l.price) AS min_price, MAX(l.price) AS max_price,
-                       MAX(l.price_updated_at) AS latest_price_update
+                       COUNT(s.id) AS offer_count,
+                       MIN(CASE WHEN s.id IS NOT NULL THEN l.price END) AS min_price,
+                       MAX(CASE WHEN s.id IS NOT NULL THEN l.price END) AS max_price,
+                       MAX(CASE WHEN s.id IS NOT NULL THEN l.price_updated_at END) AS latest_price_update
                 FROM catalog_products p
                 LEFT JOIN listing_product_matches m
                   ON m.product_id=p.id AND m.status='approved'
@@ -153,7 +155,7 @@ def search_catalog_products():
                   ON l.id=m.listing_id AND l.availability_status<>'out_of_stock'
                 LEFT JOIN stores s
                   ON s.id=l.store_id AND s.in_person=1
-                WHERE {' AND '.join(where)} AND s.id IS NOT NULL
+                WHERE {' AND '.join(where)}
                 GROUP BY p.id
                 ORDER BY offer_count DESC, p.canonical_name ASC
                 LIMIT ?""",
