@@ -252,7 +252,7 @@
       })
       .then((credential) => {
         if (!credential?.code) return;
-        const code = digits(credential.code).replace(/\\D/g, "").slice(0, 6);
+        const code = digits(credential.code).replace(/\D/g, "").slice(0, 6);
         if (code.length !== 6) return;
         pendingOtpCode = code;
         applyPendingOtp();
