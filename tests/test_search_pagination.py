@@ -356,6 +356,7 @@ def test_stock_freshness_schema_is_created_and_backfilled(monkeypatch, tmp_path)
         connection.execute(
             "UPDATE listings SET stock_updated_at='' WHERE id=?", (listing_id,)
         )
+        connection.commit()
     from kidareh.modules.listings.schema import ensure_stock_freshness_schema
     ensure_stock_freshness_schema()
     with app_module.get_connection() as connection:
