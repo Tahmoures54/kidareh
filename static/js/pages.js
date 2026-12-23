@@ -173,6 +173,7 @@
     const stateKey=container+"|stores";
     window.__kidarehPageState=window.__kidarehPageState||{};
     const state=window.__kidarehPageState[stateKey]||{items:[],cursor:null,cursorDistance:null,hasMore:false,requestId:0};
+    window.__kidarehPageState[stateKey]=state;
     const requestId = append ? state.requestId : (state.requestId = (state.requestId || 0) + 1);
     if(!append){ state.items=[]; state.cursor=null; state.cursorDistance=null; state.hasMore=false; target.innerHTML='<div class="loading-card">در حال دریافت فروشگاه‌ها…</div>'; }
     try {
