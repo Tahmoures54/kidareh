@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, jsonify, request
 
 from ..core import current_user, csrf_valid, get_connection
+from ..data_catalog import CATEGORY_ALLOWED_IDS
 from ..modules.admin.service import is_super_admin
 from ..services import rate_limits
 
@@ -78,7 +79,7 @@ def create_catalog_product():
     category = payload.get("category")
     if not isinstance(name, str) or not 2 <= len(name.strip()) <= 180:
         return jsonify({"error": "invalid_canonical_name"}), 400
-    if not isinstance(category, str) or not category.strip() or len(category.strip()) > 60:
+    if not isinstance(category, str) or category.strip() not in CATEGORY_ALLOWED_IDS:
         return jsonify({"error": "invalid_category"}), 400
 
     fields = {}
@@ -135,7 +136,8 @@ def search_catalog_products():
         where.append("""EXISTS (
             SELECT 1 FROM listing_product_matches m
             JOIN listings l ON l.id=m.listing_id
-            JOIN stores city_store ON city_store.id=l.store_id AND city_store.in_person=1
+            JOIN stores city_store ON city_store.id=l.store_id
+              AND city_store.in_person=1 AND city_store.moderation_status='active'
             WHERE m.product_id=p.id AND m.status='approved' AND l.city=?
         )""")
         params.append(city)
@@ -154,7 +156,7 @@ def search_catalog_products():
                 LEFT JOIN listings l
                   ON l.id=m.listing_id AND l.availability_status<>'out_of_stock'
                 LEFT JOIN stores s
-                  ON s.id=l.store_id AND s.in_person=1
+                  ON s.id=l.store_id AND s.in_person=1 AND s.moderation_status='active'
                 WHERE {' AND '.join(where)}
                 GROUP BY p.id
                 ORDER BY offer_count DESC, p.canonical_name ASC
@@ -195,6 +197,7 @@ def list_product_offers(product_id):
         "m.status='approved'",
         "l.availability_status<>'out_of_stock'",
         "s.in_person=1",
+        "s.moderation_status='active'",
     ]
     params = [product_id]
     if city:

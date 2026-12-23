@@ -101,6 +101,13 @@ def test_catalog_match_requires_review_before_public_offer(tmp_path, monkeypatch
     assert payload["items"][0]["distance_km"] == 0
     assert payload["items"][0]["stock_confirmed"] is True
     assert payload["items"][0]["price_freshness"]["state"] == "fresh"
+
+    # Suspended stores must disappear from both public comparison and summaries.
+    with app.app_context():
+        with get_connection() as db:
+            db.execute("UPDATE stores SET moderation_status='suspended' WHERE id=?", (store,))
+    hidden = client.get(f"/api/catalog/products/{product}/offers").get_json()
+    assert hidden["count"] == 0
     app.extensions["kidareh_db"].dispose()
 
 
