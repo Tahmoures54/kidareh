@@ -151,7 +151,9 @@ def search_catalog_products():
                   ON m.product_id=p.id AND m.status='approved'
                 LEFT JOIN listings l
                   ON l.id=m.listing_id AND l.availability_status<>'out_of_stock'
-                WHERE {' AND '.join(where)}
+                LEFT JOIN stores s
+                  ON s.id=l.store_id AND s.in_person=1
+                WHERE {' AND '.join(where)} AND s.id IS NOT NULL
                 GROUP BY p.id
                 ORDER BY offer_count DESC, p.canonical_name ASC
                 LIMIT ?""",
@@ -254,12 +256,15 @@ def list_product_offers(product_id):
     elif sort == "distance":
         offers.sort(key=lambda item: (item["distance_km"] if item["distance_km"] is not None else float("inf"), item["price"]))
     elif sort == "freshness":
-        offers.sort(key=lambda item: ({"fresh": 0, "recent": 1, "stale": 2, "unknown": 3}[item["price_freshness"]["state"]], item["price"]))
+        offers.sort(key=lambda item: (
+            item["price_freshness"]["age_hours"] if item["price_freshness"]["age_hours"] is not None else float("inf"),
+            item["price"],
+        ))
     else:
         # Transparent, deterministic ordering: confirmed stock, freshness, then price/distance.
         offers.sort(key=lambda item: (
             not item["stock_confirmed"],
-            {"fresh": 0, "recent": 1, "stale": 2, "unknown": 3}[item["price_freshness"]["state"]],
+            item["price_freshness"]["age_hours"] if item["price_freshness"]["age_hours"] is not None else float("inf"),
             item["distance_km"] if item["distance_km"] is not None else float("inf"),
             item["price"],
         ))
@@ -323,6 +328,29 @@ def submit_listing_match(listing_id):
             (listing_id,),
         ).fetchone()
     return jsonify({"ok": True, "match": dict(match), "message": "تطبیق برای بررسی مدیر ارسال شد."}), 202
+
+
+@bp.get("/api/catalog/listings/<int:listing_id>/match")
+def get_listing_match(listing_id):
+    user = current_user()
+    if not user:
+        return jsonify({"error": "authentication_required"}), 401
+    with get_connection() as db:
+        row = db.execute(
+            """SELECT m.id,m.status,m.review_note,m.updated_at,
+                      p.id AS product_id,p.canonical_name,p.brand,p.model,p.variant
+               FROM listings l
+               LEFT JOIN stores s ON s.id=l.store_id
+               LEFT JOIN listing_product_matches m ON m.listing_id=l.id
+               LEFT JOIN catalog_products p ON p.id=m.product_id
+               WHERE l.id=? AND (l.owner_id=? OR s.owner_id=?)""",
+            (listing_id, user["id"], user["id"]),
+        ).fetchone()
+    if not row:
+        return jsonify({"error": "listing_not_found_or_forbidden"}), 404
+    if row["id"] is None:
+        return jsonify({"match": None})
+    return jsonify({"match": dict(row)})
 
 
 @bp.patch("/api/admin/catalog/matches/<int:match_id>")

@@ -55,6 +55,19 @@ def search_page():
     )
 
 
+@bp.get("/compare")
+def compare_page():
+    return render_marketplace_page("pages/catalog/compare.html")
+
+
+@bp.get("/admin/catalog")
+def admin_catalog_page():
+    required = _admin_required()
+    if required:
+        return required
+    return render_marketplace_page("pages/admin/catalog.html")
+
+
 @bp.get("/stores")
 def stores_page():
     return render_marketplace_page("pages/stores/list.html", query=request.args.get("q", "").strip())
