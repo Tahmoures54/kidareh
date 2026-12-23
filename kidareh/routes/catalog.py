@@ -267,7 +267,7 @@ def list_product_offers(product_id):
     else:
         # Transparent, deterministic ordering: confirmed stock, freshness, then price/distance.
         offers.sort(key=lambda item: (
-            not item["stock_confirmed"],
+            not item["seller_reports_in_stock"],
             item["price_freshness"]["age_hours"] if item["price_freshness"]["age_hours"] is not None else float("inf"),
             item["distance_km"] if item["distance_km"] is not None else float("inf"),
             item["price"],
