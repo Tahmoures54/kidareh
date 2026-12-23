@@ -466,7 +466,9 @@ def test_header_navigation_is_deduplicated_and_auth_actions_have_feedback(client
     assert '>جست‌وجوی کالا</a>' in desktop_nav
     assert 'href="/stores"' in desktop_nav
     assert 'class="header-search-link"' not in html
-    assert 'class="button button-primary" href="/stores"' not in html
+    # The homepage now intentionally has a primary marketplace CTA to /stores;
+    # only the desktop navigation must avoid rendering it as a button.
+    assert 'class="button button-primary" href="/stores"' not in desktop_nav
     assert desktop_nav.count('href="/search"') == 1
     assert desktop_nav.count('href="/stores"') == 1
     assert 'id="headerLoginLink"' in html
