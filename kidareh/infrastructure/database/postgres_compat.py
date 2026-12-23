@@ -1,0 +1,157 @@
+"""PostgreSQL helpers for the incremental legacy-SQL migration.
+
+Only explicitly supported SQLite-flavoured constructs are translated here.
+This is not a general SQL dialect converter: unsupported syntax fails loudly.
+"""
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+
+
+def qmark_to_format(sql: str, parameters: Sequence[object]) -> tuple[str, tuple[object, ...]]:
+    """Translate positional ? binds to psycopg %s binds without changing quoted text."""
+    if not isinstance(sql, str):
+        raise TypeError("sql must be a string")
+    if isinstance(parameters, (str, bytes, bytearray)):
+        raise TypeError("parameters must be a positional sequence")
+    values = tuple(parameters)
+    output: list[str] = []
+    i = 0
+    bind_count = 0
+    state = "normal"
+    dollar_tag: str | None = None
+
+    while i < len(sql):
+        char = sql[i]
+        nxt = sql[i + 1] if i + 1 < len(sql) else ""
+
+        if state == "normal":
+            if char == "'":
+                state = "single"
+                output.append(char)
+            elif char == '"':
+                state = "double"
+                output.append(char)
+            elif char == "`":
+                state = "backtick"
+                output.append(char)
+            elif char == "[":
+                state = "bracket"
+                output.append(char)
+            elif char == "-" and nxt == "-":
+                state = "line_comment"
+                output.extend((char, nxt))
+                i += 1
+            elif char == "/" and nxt == "*":
+                state = "block_comment"
+                output.extend((char, nxt))
+                i += 1
+            elif char == "$":
+                end = sql.find("$", i + 1)
+                if end != -1:
+                    tag_body = sql[i + 1:end]
+                    if all(c.isalnum() or c == "_" for c in tag_body) and (not tag_body or not tag_body[0].isdigit()):
+                        dollar_tag = sql[i:end + 1]
+                        state = "dollar"
+                        output.append(dollar_tag)
+                        i = end
+                    else:
+                        output.append(char)
+                else:
+                    output.append(char)
+            elif char == "?":
+                output.append("%s")
+                bind_count += 1
+            else:
+                output.append(char)
+        elif state == "single":
+            output.append(char)
+            if char == "'" and nxt == "'":
+                output.append(nxt)
+                i += 1
+            elif char == "'":
+                state = "normal"
+            elif char == "\\" and nxt:
+                output.append(nxt)
+                i += 1
+        elif state == "double":
+            output.append(char)
+            if char == '"' and nxt == '"':
+                output.append(nxt)
+                i += 1
+            elif char == '"':
+                state = "normal"
+        elif state == "backtick":
+            output.append(char)
+            if char == "`" and nxt == "`":
+                output.append(nxt)
+                i += 1
+            elif char == "`":
+                state = "normal"
+        elif state == "bracket":
+            output.append(char)
+            if char == "]" and nxt == "]":
+                output.append(nxt)
+                i += 1
+            elif char == "]":
+                state = "normal"
+        elif state == "line_comment":
+            output.append(char)
+            if char == "\n":
+                state = "normal"
+        elif state == "block_comment":
+            output.append(char)
+            if char == "*" and nxt == "/":
+                output.append(nxt)
+                i += 1
+                state = "normal"
+        elif state == "dollar":
+            assert dollar_tag is not None
+            if sql.startswith(dollar_tag, i):
+                output.append(dollar_tag)
+                i += len(dollar_tag) - 1
+                state = "normal"
+                dollar_tag = None
+            else:
+                output.append(char)
+        i += 1
+
+    if bind_count != len(values):
+        raise ValueError(f"SQL has {bind_count} positional placeholders but {len(values)} parameter values were supplied")
+    return "".join(output), values
+
+
+_AUTOINCREMENT_PRIMARY_KEY = re.compile(
+    r"\bINTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT\b",
+    flags=re.IGNORECASE,
+)
+
+
+def sqlite_ddl_to_postgresql(sql: str) -> str:
+    """Translate the legacy SQLite integer identity declaration for PostgreSQL.
+
+    PostgreSQL 10+ identity columns preserve the integer key type while
+    providing sequence-backed values. Only the exact legacy declaration is
+    supported; unknown AUTOINCREMENT forms fail closed.
+    """
+    if not isinstance(sql, str):
+        raise TypeError("sql must be a string")
+    translated, _replacements = _AUTOINCREMENT_PRIMARY_KEY.subn(
+        "INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY", sql
+    )
+    # SQLite REAL is IEEE-754 binary64. PostgreSQL REAL is binary32 and loses
+    # sub-minute precision for Unix epoch values around 1.8 billion seconds.
+    # Restrict the type rewrite to table DDL so SQL string literals are untouched.
+    if re.match(
+        r"\s*(?:CREATE\s+(?:TEMP(?:ORARY)?\s+)?TABLE|ALTER\s+TABLE)\b",
+        translated,
+        flags=re.IGNORECASE,
+    ):
+        translated = re.sub(r"\bREAL\b", "DOUBLE PRECISION", translated, flags=re.IGNORECASE)
+    if re.search(r"\bAUTOINCREMENT\b", translated, flags=re.IGNORECASE):
+        raise ValueError(
+            "Unsupported SQLite AUTOINCREMENT declaration; "
+            "use INTEGER PRIMARY KEY AUTOINCREMENT or native PostgreSQL identity DDL."
+        )
+    return translated

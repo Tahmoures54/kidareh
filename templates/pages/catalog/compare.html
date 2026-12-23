@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}مقایسه خرید حضوری | کی‌داره{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/catalog-intelligence.css') }}?v=20261223-1">{% endblock %}
+{% block content %}
+<main class="page-shell catalog-intelligence" id="catalogComparePage">
+  <header class="page-heading">
+    <span class="section-kicker">خرید هوشمند محلی</span>
+    <h1>یک کالا، چند فروشگاه، انتخاب آگاهانه</h1>
+    <p>محصول استاندارد را پیدا کن، قیمت فروشگاه‌های حضوری را مقایسه کن و نزدیک‌ترین گزینه مناسب را انتخاب کن.</p>
+  </header>
+  <section class="page-panel">
+    <form id="catalogSearchForm" class="catalog-search-form">
+      <label for="catalogQuery">نام کالا، برند یا مدل</label>
+      <div class="catalog-search-row">
+        <input id="catalogQuery" name="q" maxlength="100" placeholder="مثلاً گوشی سامسونگ A55 ظرفیت ۲۵۶" autocomplete="off" required>
+        <button class="button button-primary" type="submit">جست‌وجو</button>
+      </div>
+      <div class="catalog-search-row catalog-search-filters">
+        <input id="catalogCity" name="city" maxlength="80" placeholder="شهر (اختیاری)">
+        <button class="button button-outline" id="catalogNearby" type="button">📍 فروشگاه‌های نزدیک من</button>
+      </div>
+      <p class="muted-copy" id="catalogSearchStatus" role="status" aria-live="polite">برای شروع، نام کالا را جست‌وجو کن.</p>
+    </form>
+  </section>
+  <section id="catalogProductsSection" hidden>
+    <div class="page-results-head"><h2>محصولات استاندارد</h2><span id="catalogProductCount"></span></div>
+    <div id="catalogProductResults" class="catalog-product-results"></div>
+  </section>
+  <section id="catalogOffersSection" hidden>
+    <div class="catalog-offers-heading">
+      <div><span class="section-kicker">پیشنهادهای حضوری</span><h2 id="catalogSelectedProduct"></h2></div>
+      <label>مرتب‌سازی
+        <select id="catalogOfferSort">
+          <option value="recommended">پیشنهادی</option>
+          <option value="price">ارزان‌ترین</option>
+          <option value="distance">نزدیک‌ترین</option>
+          <option value="freshness">تازه‌ترین قیمت</option>
+          <option value="stock">تازه‌ترین وضعیت موجودی</option>
+        </select>
+      </label>
+    </div>
+    <p id="catalogOfferStatus" class="muted-copy" role="status" aria-live="polite"></p>
+    <div id="catalogOfferResults" class="catalog-offer-results"></div>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/catalog-compare.js') }}?v=20261223-1" defer></script>
+{% endblock %}

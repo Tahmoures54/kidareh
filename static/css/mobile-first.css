@@ -1,0 +1,405 @@
+/* =========================================================
+   Kidareh — Mobile-first experience layer
+   Loaded after page-specific styles so typography and touch
+   targets remain consistent across the whole application.
+   ========================================================= */
+
+:root {
+  --text-xs: 13px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 19px;
+  --text-xl: 23px;
+  --text-2xl: 30px;
+  --mobile-control-height: 48px;
+}
+
+body {
+  font-size: 16px;
+  line-height: 1.8;
+  text-rendering: optimizeLegibility;
+}
+
+p, li, dd, dt {
+  line-height: 1.85;
+}
+
+small, .muted, .text-muted {
+  line-height: 1.7;
+}
+
+button, .button, .btn, input, select, textarea {
+  font-family: var(--font-family);
+}
+
+.button, .btn {
+  min-height: 48px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select, textarea, .input {
+  min-height: 48px;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+:where(a, button, input, select, textarea, summary, [role="button"]) {
+  touch-action: manipulation;
+}
+
+@media (max-width: 899px) {
+  :root {
+    --header-height: 60px;
+    --mobile-nav-height: 78px;
+  }
+
+  .page-shell {
+    width: min(100% - 28px, 720px);
+    padding-block: 20px 32px;
+  }
+
+  .page-heading {
+    padding: 22px 0 18px;
+  }
+
+  .page-heading h1 {
+    font-size: clamp(25px, 6vw, 30px);
+    line-height: 1.45;
+    letter-spacing: 0;
+    margin-bottom: 10px;
+  }
+
+  .page-heading p,
+  .section-subtitle {
+    font-size: 15px;
+    line-height: 1.85;
+  }
+
+  .page-panel {
+    padding: 18px;
+    border-radius: 16px;
+  }
+
+  .site-header {
+    padding-inline: 14px;
+  }
+
+  .site-header-inner {
+    gap: 10px;
+  }
+
+  .brand-title-row strong {
+    font-size: 21px;
+  }
+
+  .brand-tagline {
+    font-size: 12px;
+  }
+
+  .header-actions {
+    gap: 6px;
+  }
+
+  .header-auth-button,
+  #headerAccountLink,
+  #installAppButton {
+    min-height: 48px;
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+
+  .mobile-bottom-nav {
+    min-height: 70px;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mobile-nav-item {
+    min-width: 64px;
+    min-height: 50px;
+    gap: 3px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .mobile-nav-item > span:first-child {
+    font-size: 22px;
+    line-height: 1.1;
+  }
+
+  .site-footer {
+    padding-inline: 16px;
+  }
+
+  .footer-links {
+    gap: 12px 18px;
+  }
+
+  .footer-links a {
+    font-size: 14px;
+  }
+
+  .card, .page-panel, .listing-card, .store-card {
+    border-radius: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  body {
+    font-size: 16px;
+    line-height: 1.8;
+  }
+
+  h1 { font-size: 27px; line-height: 1.45; }
+  h2 { font-size: 22px; line-height: 1.5; }
+  h3 { font-size: 19px; line-height: 1.55; }
+  h4 { font-size: 17px; line-height: 1.55; }
+
+  p, li {
+    font-size: 15px;
+  }
+
+  small, .field-hint, .help-text, .form-hint {
+    font-size: 13px;
+  }
+
+  .button, .btn {
+    min-height: 49px;
+    padding-inline: 16px;
+    font-size: 15px;
+    white-space: normal;
+  }
+
+  .button-group, .form-actions, .page-actions {
+    gap: 10px;
+  }
+
+  .field {
+    gap: 7px;
+  }
+
+  .field-label {
+    font-size: 15px;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]),
+  select, textarea, .input {
+    min-height: 50px;
+    padding: 11px 13px;
+    font-size: 16px;
+    border-radius: 12px;
+  }
+
+  textarea {
+    min-height: 112px;
+  }
+
+  .page-shell {
+    width: calc(100% - 24px);
+    padding-top: 16px;
+    padding-bottom: 28px;
+  }
+
+  .page-heading {
+    padding: 18px 0 16px;
+  }
+
+  .page-heading h1 {
+    font-size: 26px;
+  }
+
+  .page-panel {
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  .section-heading,
+  .home-category-heading {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .section-heading h2,
+  .home-category-heading h2 {
+    font-size: 21px;
+  }
+
+  .home-location-inner {
+    gap: 12px;
+  }
+
+  .home-location-copy strong {
+    font-size: 16px;
+    line-height: 1.55;
+  }
+
+  .home-location-copy small {
+    display: block;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  .home-location-controls {
+    gap: 9px;
+  }
+
+  .home-city-picker,
+  .home-location-nearby {
+    min-height: 48px;
+  }
+
+  .home-location-nearby {
+    font-size: 14px;
+  }
+
+  .home-promo-slide h2 {
+    font-size: clamp(23px, 6.2vw, 29px);
+    line-height: 1.55;
+  }
+
+  .home-promo-slide p {
+    font-size: 15px;
+    line-height: 1.9;
+  }
+
+  .home-promo-kicker,
+  .home-promo-link {
+    font-size: 14px;
+  }
+
+  .home-promo-controls button {
+    min-width: 48px;
+    min-height: 48px;
+  }
+
+  .home-product-search {
+    min-height: 54px;
+  }
+
+  .home-product-search input {
+    min-width: 0;
+    font-size: 16px;
+  }
+
+  .home-product-search button {
+    min-height: 48px;
+    padding-inline: 13px;
+    font-size: 14px;
+  }
+
+  .category-story {
+    min-width: 76px;
+    min-height: 88px;
+    font-size: 13px;
+  }
+
+  .category-story-ring {
+    width: 54px;
+    height: 54px;
+  }
+
+  .category-story-icon {
+    font-size: 23px;
+  }
+
+  .listing-grid {
+    gap: 12px;
+  }
+
+  .listing-card {
+    min-width: 0;
+  }
+
+  .results-count,
+  .home-category-hint {
+    font-size: 13px;
+  }
+
+  .toast {
+    font-size: 14px;
+    line-height: 1.65;
+  }
+}
+
+@media (max-width: 380px) {
+  .page-shell {
+    width: calc(100% - 20px);
+  }
+
+  .site-header {
+    padding-inline: 10px;
+  }
+
+  .brand-tagline {
+    display: none;
+  }
+
+  .header-auth-button {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+
+  .home-promo-slide h2 {
+    font-size: 23px;
+  }
+
+  .home-location-nearby {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+
+/* Homepage carousel: keep the visible dot small while giving it a real touch target. */
+@media (max-width: 600px) {
+  .home-intro[data-home-carousel] .home-promo-controls .home-promo-dot {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+  }
+
+  .home-intro[data-home-carousel] .home-promo-controls .home-promo-dot::before {
+    content: "";
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.62);
+    transition: width 0.2s ease, background 0.2s ease;
+  }
+
+  .home-intro[data-home-carousel] .home-promo-controls .home-promo-dot[aria-current="true"]::before {
+    width: 22px;
+    background: #67E8F9;
+  }
+
+  .home-intro[data-home-carousel] .home-promo-link {
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .home-intro[data-home-carousel] .home-promo-slide {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-intro[data-home-carousel] .home-promo-controls .home-promo-dot::before {
+    transition: none;
+  }
+}
