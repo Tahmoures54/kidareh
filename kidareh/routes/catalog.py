@@ -246,11 +246,10 @@ def list_product_offers(product_id):
             if item["distance_km"] > radius_km:
                 continue
         item["price_freshness"] = _freshness(item.get("price_updated_at"))
-        item["stock_confirmed"] = item.get("availability_status") == "in_stock"
-        item["stock_quantity"] = item.get("stock_quantity") if item["stock_confirmed"] else None
-        item["store_verified_badge_active"] = bool(
-            item.get("badge_until") and item["badge_until"] > datetime.now(timezone.utc).isoformat()
-        )
+        # Availability is a seller claim, not a platform-verified stock count.
+        item["seller_reports_in_stock"] = item.get("availability_status") == "in_stock"
+        item["stock_quantity"] = item.get("stock_quantity") if item["seller_reports_in_stock"] else None
+        # A paid blue badge must never be presented as identity verification.
         item.pop("badge_until", None)
         item.pop("listing_latitude", None)
         item.pop("listing_longitude", None)

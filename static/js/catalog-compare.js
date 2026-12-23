@@ -63,7 +63,7 @@
           item.price_freshness.state === "stale" ? "قیمت قدیمی؛ حتماً تماس بگیرید" : "زمان تأیید قیمت نامشخص";
         details.textContent = [item.city, item.address, item.hours, item.distance_km == null ? "" : fmt(item.distance_km) + " کیلومتر", freshness].filter(Boolean).join(" · ");
         const stock = document.createElement("span"); stock.className = "catalog-stock";
-        stock.textContent = item.stock_confirmed ? (item.stock_quantity == null ? "فروشنده اعلام کرده موجود است" : "موجودی اعلام‌شده: " + fmt(item.stock_quantity)) : "برای اطلاع از موجودی تماس بگیرید";
+        stock.textContent = item.seller_reports_in_stock ? (item.stock_quantity == null ? "فروشنده اعلام کرده موجود است" : "موجودی اعلام‌شده: " + fmt(item.stock_quantity)) : "برای اطلاع از موجودی تماس بگیرید";
         const link = document.createElement("a"); link.className = "button button-outline"; link.href = "/product/" + item.listing_id; link.textContent = "مشاهده کالا و ارتباط با فروشنده";
         card.append(heading, price, details, stock, link); target.append(card);
       }
