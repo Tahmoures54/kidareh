@@ -188,7 +188,7 @@ def list_product_offers(product_id):
     radius_km = min(100.0, max(1.0, request.args.get("radius_km", 25.0, type=float) or 25.0))
     city = request.args.get("city", "").strip()[:80]
     sort = request.args.get("sort", "recommended").strip().lower()
-    if sort not in {"recommended", "price", "distance", "freshness"}:
+    if sort not in {"recommended", "price", "distance", "freshness", "stock"}:
         return jsonify({"error": "invalid_sort"}), 400
 
     where = [
@@ -246,6 +246,7 @@ def list_product_offers(product_id):
             if item["distance_km"] > radius_km:
                 continue
         item["price_freshness"] = _freshness(item.get("price_updated_at"))
+        item["stock_freshness"] = _freshness(item.get("stock_updated_at"))
         # Availability is a seller claim, not a platform-verified stock count.
         item["seller_reports_in_stock"] = item.get("availability_status") == "in_stock"
         item["stock_quantity"] = item.get("stock_quantity") if item["seller_reports_in_stock"] else None
@@ -264,10 +265,16 @@ def list_product_offers(product_id):
             item["price_freshness"]["age_hours"] if item["price_freshness"]["age_hours"] is not None else float("inf"),
             item["price"],
         ))
+    elif sort == "stock":
+        offers.sort(key=lambda item: (
+            item["stock_freshness"]["age_hours"] if item["stock_freshness"]["age_hours"] is not None else float("inf"),
+            item["price"],
+        ))
     else:
         # Transparent, deterministic ordering: confirmed stock, freshness, then price/distance.
         offers.sort(key=lambda item: (
             not item["seller_reports_in_stock"],
+            item["stock_freshness"]["age_hours"] if item["stock_freshness"]["age_hours"] is not None else float("inf"),
             item["price_freshness"]["age_hours"] if item["price_freshness"]["age_hours"] is not None else float("inf"),
             item["distance_km"] if item["distance_km"] is not None else float("inf"),
             item["price"],

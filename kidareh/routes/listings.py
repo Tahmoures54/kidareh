@@ -531,6 +531,7 @@ def create_listing():
     if stock_quantity is not None:
         availability_status = "out_of_stock" if stock_quantity == 0 else "in_stock"
     price_updated_at = datetime.now(timezone.utc).isoformat()
+    stock_updated_at = price_updated_at
     try:
         latitude = float(payload.get("latitude")) if payload.get("latitude") not in (None, "") else None
         longitude = float(payload.get("longitude")) if payload.get("longitude") not in (None, "") else None
@@ -590,11 +591,11 @@ def create_listing():
             return jsonify({"error": "store_required", "message": "برای افزودن کالا، ابتدا فروشگاه خود را بسازید."}), 409
         cursor = connection.execute(
             """
-            INSERT INTO listings (title, category, city, price, description, emoji, featured, image_path, seller_phone, owner_id, store_id, latitude, longitude, availability_status, price_updated_at, stock_quantity)
-            VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO listings (title, category, city, price, description, emoji, featured, image_path, seller_phone, owner_id, store_id, latitude, longitude, availability_status, price_updated_at, stock_updated_at, stock_quantity)
+            VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             RETURNING id
             """,
-            (title.strip(), category, city.strip(), price, description.strip(), "🛍️", image_path, seller_phone, user["id"], store["id"], latitude, longitude, availability_status, price_updated_at, stock_quantity),
+            (title.strip(), category, city.strip(), price, description.strip(), "🛍️", image_path, seller_phone, user["id"], store["id"], latitude, longitude, availability_status, price_updated_at, stock_updated_at, stock_quantity),
         )
         listing_id = cursor.fetchone()["id"]
         row = connection.execute(
@@ -654,10 +655,17 @@ def manage_listing(listing_id: int):
                 "availability_status" in payload
                 and availability_status != (row["availability_status"] if "availability_status" in row.keys() else "ask")
             )
-            # This legacy timestamp now tracks the latest seller-confirmed
-            # price OR availability update, as shown to nearby shoppers.
-            information_updated = price_changed or availability_changed
-            price_updated_at = datetime.now(timezone.utc).isoformat() if information_updated else (row["price_updated_at"] if "price_updated_at" in row.keys() else "")
+            now_iso = datetime.now(timezone.utc).isoformat()
+            price_updated_at = now_iso if price_changed else (row["price_updated_at"] if "price_updated_at" in row.keys() else "")
+            previous_stock_quantity = row["stock_quantity"] if "stock_quantity" in row.keys() else None
+            stock_changed = (
+                ("stock_quantity" in payload and stock_quantity != previous_stock_quantity)
+                or availability_changed
+            )
+            stock_updated_at = now_iso if stock_changed else (
+                row["stock_updated_at"] if "stock_updated_at" in row.keys()
+                else (row["price_updated_at"] if "price_updated_at" in row.keys() else "")
+            )
             try:
                 latitude = float(payload.get("latitude", row["latitude"])) if payload.get("latitude", row["latitude"]) not in (None, "") else None
                 longitude = float(payload.get("longitude", row["longitude"])) if payload.get("longitude", row["longitude"]) not in (None, "") else None
@@ -686,8 +694,8 @@ def manage_listing(listing_id: int):
             if phone and not re.fullmatch(r"09\d{9}", phone):
                 return jsonify({"error": "invalid_seller_phone"}), 400
             connection.execute(
-                "UPDATE listings SET title=?, category=?, city=?, price=?, description=?, seller_phone=?, latitude=?, longitude=?, availability_status=?, price_updated_at=?, stock_quantity=? WHERE id=?",
-                (title.strip(), category, city.strip(), price, description.strip(), phone, latitude, longitude, availability_status, price_updated_at, stock_quantity, listing_id),
+                "UPDATE listings SET title=?, category=?, city=?, price=?, description=?, seller_phone=?, latitude=?, longitude=?, availability_status=?, price_updated_at=?, stock_updated_at=?, stock_quantity=? WHERE id=?",
+                (title.strip(), category, city.strip(), price, description.strip(), phone, latitude, longitude, availability_status, price_updated_at, stock_updated_at, stock_quantity, listing_id),
             )
             updated = connection.execute("SELECT * FROM listings WHERE id=?", (listing_id,)).fetchone()
             return jsonify({"item": _attach_active_tags([serialize_listing(updated, include_contact=True)])[0]})

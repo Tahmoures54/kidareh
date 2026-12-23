@@ -58,10 +58,13 @@
         const heading = document.createElement("h3"); heading.textContent = item.store_name;
         const price = document.createElement("strong"); price.className = "catalog-offer-price"; price.textContent = fmt(item.price) + " تومان";
         const details = document.createElement("p");
-        const freshness = item.price_freshness.state === "fresh" ? "قیمت تأییدشده در ۲۴ ساعت اخیر" :
-          item.price_freshness.state === "recent" ? "قیمت به‌روزشده در ۷ روز اخیر" :
-          item.price_freshness.state === "stale" ? "قیمت قدیمی؛ حتماً تماس بگیرید" : "زمان تأیید قیمت نامشخص";
-        details.textContent = [item.city, item.address, item.hours, item.distance_km == null ? "" : fmt(item.distance_km) + " کیلومتر", freshness].filter(Boolean).join(" · ");
+        const priceFreshness = item.price_freshness.state === "fresh" ? "قیمت در ۲۴ ساعت اخیر به‌روزرسانی شده" :
+          item.price_freshness.state === "recent" ? "قیمت در ۷ روز اخیر به‌روزرسانی شده" :
+          item.price_freshness.state === "stale" ? "قیمت قدیمی؛ پیش از مراجعه تماس بگیر" : "زمان به‌روزرسانی قیمت نامشخص";
+        const stockFreshness = item.stock_freshness.state === "fresh" ? "وضعیت موجودی در ۲۴ ساعت اخیر به‌روزرسانی شده" :
+          item.stock_freshness.state === "recent" ? "وضعیت موجودی در ۷ روز اخیر به‌روزرسانی شده" :
+          item.stock_freshness.state === "stale" ? "اطلاعات موجودی قدیمی؛ پیش از مراجعه تماس بگیر" : "زمان به‌روزرسانی موجودی نامشخص";
+        details.textContent = [item.city, item.address, item.hours, item.distance_km == null ? "" : fmt(item.distance_km) + " کیلومتر", priceFreshness, stockFreshness].filter(Boolean).join(" · ");
         const stock = document.createElement("span"); stock.className = "catalog-stock";
         stock.textContent = item.seller_reports_in_stock ? (item.stock_quantity == null ? "فروشنده اعلام کرده موجود است" : "موجودی اعلام‌شده: " + fmt(item.stock_quantity)) : "برای اطلاع از موجودی تماس بگیرید";
         const link = document.createElement("a"); link.className = "button button-outline"; link.href = "/product/" + item.listing_id; link.textContent = "مشاهده کالا و ارتباط با فروشنده";

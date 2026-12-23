@@ -56,11 +56,11 @@ def test_catalog_match_requires_review_before_public_offer(tmp_path, monkeypatch
             ).fetchone()["id"]
             listing = db.execute(
                 """INSERT INTO listings(title,category,city,price,description,owner_id,store_id,
-                       availability_status,price_updated_at,latitude,longitude,stock_quantity)
-                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id""",
+                       availability_status,price_updated_at,stock_updated_at,latitude,longitude,stock_quantity)
+                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id""",
                 ("گوشی نمونه X 256", "digital", "تهران", 25000000, "کالای تست",
                  seller, store, "in_stock", dt.datetime.now(dt.timezone.utc).isoformat(),
-                 35.6892, 51.3890, 3),
+                 dt.datetime.now(dt.timezone.utc).isoformat(), 35.6892, 51.3890, 3),
             ).fetchone()["id"]
             product = db.execute(
                 """INSERT INTO catalog_products(canonical_name,normalized_name,brand,model,variant,category)
@@ -101,6 +101,31 @@ def test_catalog_match_requires_review_before_public_offer(tmp_path, monkeypatch
     assert payload["items"][0]["distance_km"] == 0
     assert payload["items"][0]["seller_reports_in_stock"] is True
     assert payload["items"][0]["price_freshness"]["state"] == "fresh"
+    assert payload["items"][0]["stock_freshness"]["state"] == "fresh"
+
+    with app.app_context():
+        with get_connection() as db:
+            original_price_updated_at = db.execute(
+                "SELECT price_updated_at FROM listings WHERE id=?", (listing,)
+            ).fetchone()["price_updated_at"]
+            db.execute(
+                "UPDATE listings SET stock_updated_at='2020-01-01T00:00:00+00:00' WHERE id=?",
+                (listing,),
+            )
+    stale = client.get(f"/api/catalog/products/{product}/offers").get_json()
+    assert stale["items"][0]["stock_freshness"]["state"] == "stale"
+
+    # Updating quantity refreshes stock freshness without falsely refreshing price.
+    refreshed = client.patch(f"/api/listings/{listing}", json={"stock_quantity": 2})
+    assert refreshed.status_code == 200
+    current = client.get(f"/api/catalog/products/{product}/offers").get_json()
+    assert current["items"][0]["stock_freshness"]["state"] == "fresh"
+    with app.app_context():
+        with get_connection() as db:
+            unchanged_price_timestamp = db.execute(
+                "SELECT price_updated_at FROM listings WHERE id=?", (listing,)
+            ).fetchone()["price_updated_at"]
+    assert unchanged_price_timestamp == original_price_updated_at
 
     # Suspended stores must disappear from both public comparison and summaries.
     with app.app_context():

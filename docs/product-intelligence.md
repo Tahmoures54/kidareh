@@ -34,7 +34,7 @@ Offer sorting is explicit and reproducible:
 - `freshness`: exact newest seller price confirmation first.
 - `recommended`: seller-reported in-stock status, freshness age, distance and then price.
 
-Price freshness is reported as `fresh` (up to 24 hours), `recent` (up to 7 days), `stale` (older) or `unknown`. It is not presented as proof that the item is still physically available. Seller-entered availability is still a claim; a future verification workflow should add check-in events and penalties for repeatedly inaccurate stock.
+Price and inventory freshness are tracked independently. Each is reported as `fresh` (up to 24 hours), `recent` (up to 7 days), `stale` (older) or `unknown`. Updating quantity refreshes inventory freshness without falsely refreshing the price timestamp. Freshness is not proof that the item is still physically available: seller-entered availability remains a claim; a future verification workflow should add check-in events and penalties for repeatedly inaccurate stock.
 
 ## Safety and scope
 

@@ -17,6 +17,21 @@ def upgrade() -> None:
     if bind.dialect.name != "postgresql":
         raise RuntimeError("Kidareh product catalog migration requires PostgreSQL.")
 
+    # Price and inventory are separate seller claims and need independent freshness.
+    op.add_column(
+        "listings",
+        sa.Column("stock_updated_at", sa.Text(), server_default=sa.text("''"), nullable=False),
+    )
+    op.execute(
+        """UPDATE listings
+           SET stock_updated_at = COALESCE(NULLIF(price_updated_at, ''), CURRENT_TIMESTAMP)
+           WHERE stock_updated_at = ''"""
+    )
+    op.create_index(
+        "idx_listings_stock_freshness",
+        "listings", ["availability_status", "stock_updated_at"],
+    )
+
     op.create_table(
         "catalog_products",
         sa.Column("id", sa.Integer(), sa.Identity(), primary_key=True, nullable=False),
