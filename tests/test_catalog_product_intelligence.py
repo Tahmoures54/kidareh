@@ -141,6 +141,8 @@ def test_catalog_match_rejects_non_owner_and_invalid_location(tmp_path, monkeypa
             ).fetchone()["id"]
 
     client = app.test_client()
+    assert client.get("/compare").status_code == 200
+    assert client.get("/admin/catalog").status_code in {302, 303}
     _login(client, other)
     denied = client.post(f"/api/catalog/listings/{listing}/match", json={"product_id": product})
     assert denied.status_code == 403
