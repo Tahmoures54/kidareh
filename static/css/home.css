@@ -1069,3 +1069,10 @@
     transition: none;
   }
 }
+
+/* Small screens: no hero slider at all. The search, categories and listings come first. */
+@media (max-width: 760px) {
+  .home-intro[data-home-carousel] .home-promo-visual {
+    display: none;
+  }
+}
