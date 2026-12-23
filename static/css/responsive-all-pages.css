@@ -211,20 +211,8 @@ dialog{width:min(100% - 20px,620px);max-width:calc(100vw - 20px);max-height:calc
   .home-main .home-product-search { min-height: 54px; gap: .4rem; }
   .home-main .home-product-search-icon { flex-basis: 34px; height: 36px; }
   .home-main .home-product-search button { min-width: 78px; padding-inline: .65rem; }
-  .home-main .home-intro.home-intro[data-home-carousel] { width: calc(100% - 24px); margin-top: .55rem; }
-  .home-main .home-intro[data-home-carousel] .home-promo-visual { min-height: 250px; border-radius: 16px; }
-  .home-main .home-intro[data-home-carousel] .home-promo-slide {
-    top: 47%;
-    width: calc(100% - 20px);
-    max-height: calc(100% - 72px);
-    padding: .8rem;
-  }
-  .home-main .home-intro[data-home-carousel] .home-promo-slide h2 { font-size: clamp(1.12rem, 4.7vw, 1.5rem); }
-  .home-main .home-intro[data-home-carousel] .home-promo-slide p { font-size: .75rem; line-height: 1.65; }
-  .home-main .home-intro[data-home-carousel] .home-promo-kicker { font-size: .65rem; padding: .22rem .5rem; }
-  .home-main .home-intro[data-home-carousel] .home-promo-link { margin-top: .45rem; padding: .45rem .7rem; font-size: .75rem; }
-  .home-main .home-intro[data-home-carousel] .home-promo-controls { bottom: .45rem; }
-  .home-main .home-intro[data-home-carousel] .home-intro-actions { margin-top: .1rem; }
+  .home-main .home-intro[data-home-carousel] .home-promo-visual,
+  .home-main .home-intro[data-home-carousel] .home-intro-copy { display: none; }
   .home-main .home-category-section { padding-top: .8rem; }
   .home-main .listing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
   .home-main .listing-image { aspect-ratio: 1 / 1; }
@@ -234,8 +222,6 @@ dialog{width:min(100% - 20px,620px);max-width:calc(100vw - 20px);max-height:calc
 }
 @media (max-width: 420px) {
   .home-main .home-intro[data-home-carousel] .home-promo-visual { min-height: 265px; }
-  .home-main .home-intro[data-home-carousel] .home-intro-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .home-main .home-intro[data-home-carousel] .home-intro-actions .button { font-size: .72rem; }
 }
 @media (max-width: 360px) {
   .home-main .listing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
