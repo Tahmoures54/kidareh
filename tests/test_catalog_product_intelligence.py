@@ -1,0 +1,137 @@
+"""PostgreSQL integration tests for canonical products and local seller offers."""
+import os
+import datetime as dt
+
+import pytest
+
+
+VERIFIED_AT = dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc).isoformat()
+CSRF_TOKEN = "catalog-test-csrf"
+
+
+def _postgres_app(tmp_path, monkeypatch):
+    url = os.environ.get("KIDAREH_TEST_POSTGRES_URL")
+    if not url:
+        pytest.skip("KIDAREH_TEST_POSTGRES_URL is not configured")
+    monkeypatch.setenv("DATABASE_BACKEND", "postgresql")
+    monkeypatch.setenv("DATABASE_URL", url)
+    from kidareh import create_app
+    app = create_app({
+        "TESTING": True,
+        "SECRET_KEY": "catalog-product-test-secret",
+        "DATABASE_BACKEND": "postgresql",
+        "DATABASE_URL": url,
+        "DATABASE_PATH": str(tmp_path / "unused.sqlite3"),
+        "UPLOAD_FOLDER": str(tmp_path / "uploads"),
+        "REDIS_URL": "",
+    })
+    from kidareh.core import initialize_database
+    with app.app_context():
+        initialize_database()
+    return app
+
+
+def _login(client, user_id):
+    with client.session_transaction() as browser:
+        browser["user_id"] = user_id
+        browser["csrf_token"] = CSRF_TOKEN
+    client.environ_base["HTTP_X_CSRF_TOKEN"] = CSRF_TOKEN
+
+
+def test_catalog_match_requires_review_before_public_offer(tmp_path, monkeypatch):
+    app = _postgres_app(tmp_path, monkeypatch)
+    from kidareh.core import get_connection
+
+    with app.app_context():
+        with get_connection() as db:
+            seller = db.execute(
+                """INSERT INTO users(name,phone,password_hash,role,phone_verified_at)
+                   VALUES(?,?,?,?,?) RETURNING id""",
+                ("فروشنده تست", "09121110001", "test-hash", "seller", VERIFIED_AT),
+            ).fetchone()["id"]
+            store = db.execute(
+                """INSERT INTO stores(owner_id,name,city,address,hours,in_person,latitude,longitude)
+                   VALUES(?,?,?,?,?,1,35.6892,51.3890) RETURNING id""",
+                (seller, "فروشگاه تست کاتالوگ", "تهران", "خیابان نمونه", "۹ تا ۲۱"),
+            ).fetchone()["id"]
+            listing = db.execute(
+                """INSERT INTO listings(title,category,city,price,description,owner_id,store_id,
+                       availability_status,price_updated_at,latitude,longitude,stock_quantity)
+                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id""",
+                ("گوشی نمونه X 256", "digital", "تهران", 25000000, "کالای تست",
+                 seller, store, "in_stock", dt.datetime.now(dt.timezone.utc).isoformat(),
+                 35.6892, 51.3890, 3),
+            ).fetchone()["id"]
+            product = db.execute(
+                """INSERT INTO catalog_products(canonical_name,normalized_name,brand,model,variant,category)
+                   VALUES(?,?,?,?,?,?) RETURNING id""",
+                ("گوشی نمونه X", "brand گوشی نمونه x 256", "Brand", "X", "256GB", "digital"),
+            ).fetchone()["id"]
+
+    client = app.test_client()
+    _login(client, seller)
+    submitted = client.post(
+        f"/api/catalog/listings/{listing}/match",
+        json={"product_id": product},
+    )
+    assert submitted.status_code == 202
+
+    # Pending matches must never leak into public comparison results.
+    before = client.get(f"/api/catalog/products/{product}/offers").get_json()
+    assert before["count"] == 0
+
+    with app.app_context():
+        with get_connection() as db:
+            db.execute(
+                "UPDATE listing_product_matches SET status='approved' WHERE listing_id=?",
+                (listing,),
+            )
+    after = client.get(
+        f"/api/catalog/products/{product}/offers?lat=35.6892&lon=51.3890&radius_km=5"
+    )
+    assert after.status_code == 200
+    payload = after.get_json()
+    assert payload["count"] == 1
+    assert payload["items"][0]["store_name"] == "فروشگاه تست کاتالوگ"
+    assert payload["items"][0]["distance_km"] == 0
+    assert payload["items"][0]["stock_confirmed"] is True
+    assert payload["items"][0]["price_freshness"]["state"] == "fresh"
+    app.extensions["kidareh_db"].dispose()
+
+
+def test_catalog_match_rejects_non_owner_and_invalid_location(tmp_path, monkeypatch):
+    app = _postgres_app(tmp_path, monkeypatch)
+    from kidareh.core import get_connection
+
+    with app.app_context():
+        with get_connection() as db:
+            owner = db.execute(
+                """INSERT INTO users(name,phone,password_hash,role,phone_verified_at)
+                   VALUES(?,?,?,?,?) RETURNING id""",
+                ("مالک", "09121110002", "test-hash", "seller", VERIFIED_AT),
+            ).fetchone()["id"]
+            other = db.execute(
+                """INSERT INTO users(name,phone,password_hash,role,phone_verified_at)
+                   VALUES(?,?,?,?,?) RETURNING id""",
+                ("کاربر دیگر", "09121110003", "test-hash", "seller", VERIFIED_AT),
+            ).fetchone()["id"]
+            store = db.execute(
+                "INSERT INTO stores(owner_id,name,city) VALUES(?,?,?) RETURNING id",
+                (owner, "فروشگاه مالک", "تهران"),
+            ).fetchone()["id"]
+            listing = db.execute(
+                "INSERT INTO listings(title,category,city,price,owner_id,store_id) VALUES(?,?,?,?,?,?) RETURNING id",
+                ("کالای مالک", "home", "تهران", 1000, owner, store),
+            ).fetchone()["id"]
+            product = db.execute(
+                "INSERT INTO catalog_products(canonical_name,normalized_name,category) VALUES(?,?,?) RETURNING id",
+                ("محصول استاندارد", "محصول استاندارد", "home"),
+            ).fetchone()["id"]
+
+    client = app.test_client()
+    _login(client, other)
+    denied = client.post(f"/api/catalog/listings/{listing}/match", json={"product_id": product})
+    assert denied.status_code == 403
+    invalid = client.get(f"/api/catalog/products/{product}/offers?lat=500&lon=20")
+    assert invalid.status_code == 400
+    app.extensions["kidareh_db"].dispose()
