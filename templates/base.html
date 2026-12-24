@@ -8,8 +8,8 @@
 
   {# ── Theme & color-scheme: قبل از CSS برای حذف FOUC ── #}
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#0E7490" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0B1322" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: dark)">
 
   {# ── Security ── #}
   <meta name="csp-nonce" content="{{ csp_nonce() }}">
@@ -25,7 +25,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="format-detection" content="telephone=no">
   <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
-  <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}" type="image/svg+xml" sizes="any">
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
 
   {# ── SEO & Social ── #}
