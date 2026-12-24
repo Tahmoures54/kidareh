@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_VERSION = "v14";
+const CACHE_VERSION = "v15";
 const ASSETS_CACHE  = "kidareh-assets-v1";          // پایدار برای فونت/آیکون
 const SHELL_CACHE   = `kidareh-shell-${CACHE_VERSION}`;
 const KNOWN_CACHES  = [ASSETS_CACHE, SHELL_CACHE];
@@ -27,10 +27,8 @@ const PRECACHE_SHELL = [
 
 const PRECACHE_ASSETS = [
   "/static/fonts/Vazirmatn-Variable.woff2",
-  "/static/icons/icon-192.png",
-  "/static/icons/icon-512.png",
-  "/static/icons/icon-192-maskable.png",
-  "/static/icons/icon-512-maskable.png",
+  "/static/icon.svg",
+  "/static/icons/apple-touch-icon.png",
 ];
 
 const PRIVATE_PATH = /^\/(account|seller|admin|messages|support|monetization|saved|following|profile|settings)(\/|$)/;

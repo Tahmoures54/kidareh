@@ -252,10 +252,14 @@ def test_manifest_meets_installability_requirements(client):
     assert manifest["start_url"] == "/?utm_source=pwa"
     assert manifest["lang"] == "fa"
     assert manifest["dir"] == "rtl"
-    assert manifest["theme_color"] == "#0E7490"
-    sizes = {(icon["sizes"], icon["purpose"]) for icon in manifest["icons"]}
-    assert ("192x192", "maskable") in sizes
-    assert ("512x512", "maskable") in sizes
+    assert manifest["theme_color"] == "#FFFFFF"
+    assert manifest["background_color"] == "#FFFFFF"
+    assert manifest["icons"] == [{
+        "src": "/static/icon.svg",
+        "sizes": "any",
+        "type": "image/svg+xml",
+        "purpose": "any maskable",
+    }]
     names = [shortcut["name"] for shortcut in manifest["shortcuts"]]
     assert names == ["جستجو", "ثبت آگهی", "پیام‌ها"]
 
